@@ -579,6 +579,49 @@ body {
   content: ' ◆ B 達標';
   color: var(--p-00919);
 }
+.progress-table tr.milestone-retire {
+  background: linear-gradient(90deg, rgba(212, 168, 87, 0.22), rgba(212, 168, 87, 0.08));
+  font-weight: 700;
+}
+.progress-table tr.milestone-retire td {
+  border-top: 1.5px solid var(--accent);
+  border-bottom: 1.5px solid var(--accent);
+  color: var(--text);
+}
+.progress-table tr.milestone-retire td:first-child {
+  color: var(--text);
+  font-weight: 700;
+}
+.retire-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  vertical-align: middle;
+  letter-spacing: 0.03em;
+}
+.retire-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(212, 168, 87, 0.16), rgba(212, 168, 87, 0.05));
+  border: 1px solid rgba(212, 168, 87, 0.45);
+  font-size: 13px;
+  color: var(--text);
+}
+.retire-callout strong {
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+}
 .cell-reached { color: var(--success); font-weight: 600; }
 
 /* === Collapsible === */
@@ -3181,6 +3224,7 @@ details.collapsible summary {
       </label>
     </div>
     <div class="sim-assumptions-note" id="sim-assumptions-note"></div>
+    <div class="retire-callout" id="retire-callout" style="display:none;"></div>
     <div class="progress-table-wrapper">
       <div class="progress-scroll">
         <table class="progress-table">
@@ -3278,6 +3322,7 @@ function loadState() {
         simTaxRate: typeof parsed.simTaxRate === 'number' ? parsed.simTaxRate : 0,
         simDeductInterest: parsed.simDeductInterest === true,
         simExtraMonthlyWan: typeof parsed.simExtraMonthlyWan === 'number' ? parsed.simExtraMonthlyWan : 3,
+        retireYears: typeof parsed.retireYears === 'number' ? parsed.retireYears : 14,
         githubToken: parsed.githubToken || '',
         githubRepo: parsed.githubRepo || 'shawn2026-oss/BeRich',
         githubWorkflow: parsed.githubWorkflow || 'fetch-prices.yml',
@@ -3311,6 +3356,7 @@ function loadState() {
     simTaxRate: 0,
     simDeductInterest: false,
     simExtraMonthlyWan: 3,
+    retireYears: 14,
     githubToken: '',
     githubRepo: 'shawn2026-oss/BeRich',
     githubWorkflow: 'fetch-prices.yml',
@@ -3827,7 +3873,8 @@ function getSimConfig() {
     yieldCap: typeof state.simYieldCap === 'number' ? state.simYieldCap : 9,
     taxRate: typeof state.simTaxRate === 'number' ? state.simTaxRate : 0,
     deductInterest: state.simDeductInterest === true,
-    extraMonthlyWan: typeof state.simExtraMonthlyWan === 'number' ? state.simExtraMonthlyWan : 3
+    extraMonthlyWan: typeof state.simExtraMonthlyWan === 'number' ? state.simExtraMonthlyWan : 3,
+    retireYears: typeof state.retireYears === 'number' && state.retireYears > 0 ? state.retireYears : 14
   };
 }
 
@@ -4048,6 +4095,9 @@ function updateSimulation() {
   const grid = document.getElementById('results-grid');
   grid.innerHTML = '';
   
+  const cfg = getSimConfig();
+  const yieldTag = cfg.yieldCap > 0 ? `試算殖利率上限 ${cfg.yieldCap}%` : '本季最新配息';
+
   const goals = [
     { label: `目標 A · 月領 ${state.goals.a} 萬`, monthly: state.goals.a * 10000, color: 'var(--accent)', reached: sim.reachedA, target: sim.targetA },
     { label: `目標 B · 月領 ${state.goals.b} 萬`, monthly: state.goals.b * 10000, color: 'var(--p-00919)', reached: sim.reachedB, target: sim.targetB }
@@ -4061,10 +4111,10 @@ function updateSimulation() {
     card.style.setProperty('--rc', g.color);
     
     const explainText = t.status === 'reached' 
-      ? '依目前持股與配息率，三本柱已能支撐此月領目標。'
+      ? `依目前持股與${yieldTag}，三本柱已能支撐此月領目標。`
       : t.status === 'fail'
-        ? '依目前 DCA 加碼幅度，30 年內無法達成。請增加月定期定額或調整目標。'
-        : '依目前 DCA、股價與配息率推估，達到三支ETF都有足夠張數的時間點。';
+        ? `依目前投入幅度與${yieldTag}，30 年內無法達成。可調整每月額外加碼或目標。`
+        : `依目前定期定額、額外加碼與${yieldTag}推估，三支ETF皆達標的時間點。`;
     
     card.innerHTML = `
       <div class="result-target">${g.label}</div>
@@ -4075,7 +4125,7 @@ function updateSimulation() {
         ${explainText}
       </div>
       <div class="result-detail" style="margin-top:10px;font-size:12px;border-top:1px dashed var(--border);padding-top:10px;">
-        <strong style="color:var(--text);">達標需要張數：</strong><br>
+        <strong style="color:var(--text);">達標需要張數（${yieldTag}）：</strong><br>
         0056 ≥ ${fmt1(g.target['0056'] / 1000)} 張　·　00919 ≥ ${fmt1(g.target['00919'] / 1000)} 張　·　00878 ≥ ${fmt1(g.target['00878'] / 1000)} 張
       </div>
       ${bn ? `<div class="result-bottleneck"><strong>主要瓶頸：${bn}</strong>（最後一支達標的ETF）</div>` : ''}
@@ -4084,7 +4134,6 @@ function updateSimulation() {
   });
   
   // 更新試算預設按鈕狀態與假設說明
-  const cfg = getSimConfig();
   const monthlyInterest = cfg.deductInterest ? getAnnualLoanInterest() / 12 : 0;
   const presetsBar = document.getElementById('sim-presets-bar');
   if (presetsBar) {
@@ -4128,13 +4177,29 @@ function updateSimulation() {
       (cfg.yieldCap > 0 ? `<br>（註：上表依常態殖利率上限估算；若以目前最新一季高配息計算，現況年化月均為 $${fmt(rawMonthlyNow)}）` : '');
   }
 
-  // Progress table
+  // Progress table（固定顯示至退休後一年，切換情境行數一致不亂跳）
   const tbody = document.getElementById('progress-tbody');
   tbody.innerHTML = '';
-  const yA = sim.reachedA >= 0 ? Math.ceil(sim.reachedA / 12) : -1;
-  const yB = sim.reachedB >= 0 ? Math.ceil(sim.reachedB / 12) : -1;
-  const lastY = Math.max(yB > 0 ? yB : 0, yA > 0 ? yA : 0, 8);
-  const showUpTo = Math.min(lastY + 1, 30);
+  const retireY = cfg.retireYears;
+  const baseYear = new Date().getFullYear();
+  const showUpTo = Math.min(Math.max(retireY + 1, 15), 30);
+
+  // 更新退休焦點提示卡
+  const retireCallout = document.getElementById('retire-callout');
+  if (retireCallout && retireY * 12 < sim.history.length) {
+    const rs = sim.history[retireY * 12].shares;
+    const retireMonthly = (
+      rs['0056'] * getSimDividend('0056') * 4 +
+      rs['00919'] * getSimDividend('00919') * 4 +
+      rs['00878'] * getSimDividend('00878') * 4
+    ) / 12;
+    const retireNet = Math.max(0, retireMonthly - monthlyInterest);
+    retireCallout.style.display = 'flex';
+    retireCallout.innerHTML = `
+      <span>🏖️ <strong>預計退休：第 ${retireY} 年（${baseYear + retireY} 年）</strong>　·　0056 ${fmt1(rs['0056'] / 1000)} 張 · 00919 ${fmt1(rs['00919'] / 1000)} 張 · 00878 ${fmt1(rs['00878'] / 1000)} 張</span>
+      <span>退休預估月領 <strong>$${fmt(retireMonthly)}</strong>${monthlyInterest > 0 ? ` <span style="font-size:11px;color:var(--text-muted);">（扣息淨 $${fmt(retireNet)}）</span>` : ''}</span>
+    `;
+  }
   
   for (let y = 0; y <= showUpTo; y++) {
     const idx = y * 12;
@@ -4150,15 +4215,18 @@ function updateSimulation() {
     const tr = document.createElement('tr');
     if (sim.reachedA >= 0 && y === Math.ceil(sim.reachedA / 12)) tr.classList.add('milestone-a');
     if (sim.reachedB >= 0 && y === Math.ceil(sim.reachedB / 12)) tr.classList.add('milestone-b');
+    if (y === retireY) tr.classList.add('milestone-retire');
     const c1 = s['0056'] >= sim.targetA['0056'] ? 'cell-reached' : '';
     const c2 = s['00919'] >= sim.targetA['00919'] ? 'cell-reached' : '';
     const c3 = s['00878'] >= sim.targetA['00878'] ? 'cell-reached' : '';
     const monthlyHtml = monthlyInterest > 0
       ? `${fmt(monthly)}<span class="net-sub">扣息淨 ${fmt(netMonthly)}</span>`
       : fmt(monthly);
+    const yearText = y === 0 ? `今天 (${baseYear})` : `第 ${y} 年 (${baseYear + y})`;
+    const retireBadge = y === retireY ? `<span class="retire-pill">🏖️ 預計退休</span>` : '';
     // 顯示「張」：股 / 1000
     tr.innerHTML = `
-      <td>${y === 0 ? '今天' : '第 ' + y + ' 年'}</td>
+      <td>${yearText}${retireBadge}</td>
       <td class="${c1}">${fmt1(s['0056'] / 1000)}</td>
       <td class="${c2}">${fmt1(s['00919'] / 1000)}</td>
       <td class="${c3}">${fmt1(s['00878'] / 1000)}</td>

@@ -2343,6 +2343,11 @@ details[open] .loan-card-summary::after { content: '−'; }
   gap: 6px;
 }
 .badge-achieved {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   background: linear-gradient(135deg, #d4a857 0%, #b8924e 100%);
   color: white;
   padding: 5px 12px;
@@ -2352,6 +2357,68 @@ details[open] .loan-card-summary::after { content: '−'; }
   font-family: 'Noto Serif TC', serif;
   letter-spacing: 0.03em;
   box-shadow: 0 2px 4px rgba(184, 146, 78, 0.3);
+}
+/* 每 5 萬一個不同色系 */
+.badge-tier-0 {
+  background: linear-gradient(135deg, #b8845a 0%, #8f5f3b 100%);
+  box-shadow: 0 2px 4px rgba(143, 95, 59, 0.28);
+}
+.badge-tier-1 {
+  background: linear-gradient(135deg, #3d9b7c 0%, #26755b 100%);
+  box-shadow: 0 2px 5px rgba(38, 117, 91, 0.28);
+}
+.badge-tier-2 {
+  background: linear-gradient(135deg, #dfb35c 0%, #b58632 100%);
+  box-shadow: 0 2px 5px rgba(181, 134, 50, 0.32);
+}
+.badge-tier-3 {
+  background: linear-gradient(135deg, #4a83b8 0%, #2c5b8c 100%);
+  box-shadow: 0 2px 5px rgba(44, 91, 140, 0.32);
+}
+.badge-tier-4 {
+  background: linear-gradient(135deg, #8b5fbf 0%, #5f3891 100%);
+  box-shadow: 0 2px 5px rgba(95, 56, 145, 0.32);
+}
+.badge-tier-5 {
+  background: linear-gradient(135deg, #c44d63 0%, #8e283c 100%);
+  box-shadow: 0 2px 5px rgba(142, 40, 60, 0.32);
+}
+/* 每 5 萬整數小進階（5萬、15萬、25萬） */
+.badge-major-5 {
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.18);
+}
+/* 每 10 萬超大里程碑（10萬、20萬、30萬）：皇冠＋燙金雙框＋流光 */
+.badge-major-10 {
+  padding: 5px 14px;
+  font-size: 13px;
+  border: 1.5px solid #f5d380;
+  color: #fff6dc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 3px 10px rgba(212, 168, 87, 0.45), inset 0 1px 0 rgba(255, 245, 210, 0.4);
+}
+.badge-major-10.badge-tier-2 {
+  background: linear-gradient(135deg, #2b2520 0%, #4a3b28 50%, #241e19 100%);
+}
+.badge-major-10.badge-tier-4 {
+  background: linear-gradient(135deg, #2a1845 0%, #5a2d91 50%, #1f1135 100%);
+}
+.badge-major-10.badge-tier-6 {
+  background: linear-gradient(135deg, #42121d 0%, #8f2136 50%, #2d0b13 100%);
+}
+.badge-major-10::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -60%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 200, 0.45), transparent);
+  transform: skewX(-22deg);
+  animation: badgeShine 3.6s ease-in-out infinite;
+}
+@keyframes badgeShine {
+  0%, 60% { left: -60%; }
+  100% { left: 130%; }
 }
 .badge-loose {
   background: white;
@@ -3692,6 +3759,7 @@ function updateDashboard() {
     const target = mw * 10000;
     const info = computeGoalProgress(target);
     return { 
+      mw,
       label: `${mw}萬`,
       target,
       strictReached: info.allReached,         // 自然月配進度（嚴格）
@@ -3713,7 +3781,14 @@ function updateDashboard() {
     html += `<div class="achievement-section">
       <div class="achievement-label">🏆 已征服（自然月配每月實領）</div>
       <div class="achievement-badges">
-        ${strictAchieved.map(a => `<span class="badge-achieved">★ ${a.label}</span>`).join('')}
+        ${strictAchieved.map(a => {
+          const tier = Math.min(6, Math.floor(a.mw / 5));
+          const isMajor10 = a.mw % 10 === 0;
+          const isMajor5 = !isMajor10 && a.mw % 5 === 0;
+          const icon = isMajor10 ? '👑' : (isMajor5 ? '◆' : '★');
+          const cls = `badge-achieved badge-tier-${isMajor10 ? tier : Math.min(5, tier)}${isMajor10 ? ' badge-major-10' : (isMajor5 ? ' badge-major-5' : '')}`;
+          return `<span class="${cls}">${icon} ${a.label}</span>`;
+        }).join('')}
       </div>
     </div>`;
   }

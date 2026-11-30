@@ -3120,11 +3120,11 @@ details.collapsible summary {
           </div>
           <div class="field" style="grid-column: 1 / -1;">
             <label class="reinvest-toggle">
-              <input type="checkbox" id="sim-deduct-interest" checked>
+              <input type="checkbox" id="sim-deduct-interest">
               <span class="reinvest-track"><span class="reinvest-thumb"></span></span>
               <span class="reinvest-text">
                 <strong>試算扣除質押利息</strong>
-                <span class="reinvest-desc">自動從再投入股息扣除目前所有質押借款的月利息，避免高估複利速度，並顯示扣息後淨月領。</span>
+                <span class="reinvest-desc">預設關閉（質押利息於下方專區獨立檢視）。勾選後會從再投入股息扣除質押月息，並於表格顯示扣息後淨月領。</span>
               </span>
             </label>
           </div>
@@ -3132,7 +3132,7 @@ details.collapsible summary {
       </div>
     </details>
     <div style="margin-top: 14px; padding: 12px 16px; background: var(--accent-bg); border-radius: 8px; font-size: 12px; line-height: 1.6; color: var(--text);">
-      <strong>下方卡片代表：</strong>依「現有股數＋每月 DCA 加碼＋試算條件（殖利率上限、稅費、質押息）」的累積速度，預估三支ETF 都達到下列每月配息目標的時間點。<br>
+      <strong>下方卡片代表：</strong>依「現有股數＋每月 DCA 加碼＋試算殖利率上限」的累積速度，預估三支ETF 都達到下列每月配息目標的時間點。<br>
       <span style="color: var(--text-muted);">可自由切換下方試算情境或調整目標與 DCA 金額，數字會即時重算。</span>
     </div>
     <div class="results-grid" id="results-grid" style="margin-top: 14px;"></div>
@@ -3145,7 +3145,7 @@ details.collapsible summary {
       <button type="button" class="sim-preset-btn" data-preset="conservative">🛡️ 保守 (7%)</button>
       <button type="button" class="sim-preset-btn" data-preset="realistic">⚖️ 務實 (9%)</button>
       <button type="button" class="sim-preset-btn" data-preset="optimistic">📈 偏樂觀 (12%)</button>
-      <button type="button" class="sim-preset-btn" data-preset="raw">🚀 現況不折價</button>
+      <button type="button" class="sim-preset-btn" data-preset="raw">🚀 照本季高息</button>
     </div>
     <div class="sim-assumptions-note" id="sim-assumptions-note"></div>
     <div class="progress-table-wrapper">
@@ -3243,7 +3243,7 @@ function loadState() {
         reinvestDividend: parsed.reinvestDividend === true,
         simYieldCap: typeof parsed.simYieldCap === 'number' ? parsed.simYieldCap : 9,
         simTaxRate: typeof parsed.simTaxRate === 'number' ? parsed.simTaxRate : 0,
-        simDeductInterest: parsed.simDeductInterest !== false,
+        simDeductInterest: parsed.simDeductInterest === true,
         githubToken: parsed.githubToken || '',
         githubRepo: parsed.githubRepo || 'shawn2026-oss/BeRich',
         githubWorkflow: parsed.githubWorkflow || 'fetch-prices.yml',
@@ -3275,7 +3275,7 @@ function loadState() {
     reinvestDividend: false,
     simYieldCap: 9,
     simTaxRate: 0,
-    simDeductInterest: true,
+    simDeductInterest: false,
     githubToken: '',
     githubRepo: 'shawn2026-oss/BeRich',
     githubWorkflow: 'fetch-prices.yml',
@@ -3788,7 +3788,7 @@ function getSimConfig() {
   return {
     yieldCap: typeof state.simYieldCap === 'number' ? state.simYieldCap : 9,
     taxRate: typeof state.simTaxRate === 'number' ? state.simTaxRate : 0,
-    deductInterest: state.simDeductInterest !== false
+    deductInterest: state.simDeductInterest === true
   };
 }
 
@@ -4042,9 +4042,9 @@ function updateSimulation() {
   const presetsBar = document.getElementById('sim-presets-bar');
   if (presetsBar) {
     let activePreset = '';
-    if (cfg.yieldCap === 7 && cfg.taxRate === 0 && cfg.deductInterest) activePreset = 'conservative';
-    else if (cfg.yieldCap === 9 && cfg.taxRate === 0 && cfg.deductInterest) activePreset = 'realistic';
-    else if (cfg.yieldCap === 12 && cfg.taxRate === 0 && cfg.deductInterest) activePreset = 'optimistic';
+    if (cfg.yieldCap === 7 && cfg.taxRate === 0 && !cfg.deductInterest) activePreset = 'conservative';
+    else if (cfg.yieldCap === 9 && cfg.taxRate === 0 && !cfg.deductInterest) activePreset = 'realistic';
+    else if (cfg.yieldCap === 12 && cfg.taxRate === 0 && !cfg.deductInterest) activePreset = 'optimistic';
     else if (cfg.yieldCap === 0 && cfg.taxRate === 0 && !cfg.deductInterest) activePreset = 'raw';
     presetsBar.querySelectorAll('.sim-preset-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.preset === activePreset);
@@ -4064,12 +4064,14 @@ function updateSimulation() {
   ) / 12;
   const noteEl = document.getElementById('sim-assumptions-note');
   if (noteEl) {
-    const yieldDesc = cfg.yieldCap > 0 ? `年化殖利率上限 ${cfg.yieldCap}%` : '不設殖利率上限（照最新一季）';
-    const taxDesc = cfg.taxRate > 0 ? `再投入扣稅費 ${cfg.taxRate}%` : '不扣稅費';
-    const intDesc = monthlyInterest > 0 ? `扣質押月息 $${fmt(monthlyInterest)}` : '不扣質押息';
+    const yieldDesc = cfg.yieldCap > 0 ? `年化殖利率上限 ${cfg.yieldCap}%` : '照本季最新配息（不設上限）';
+    const extras = [];
+    if (cfg.taxRate > 0) extras.push(`再投入扣稅費 ${cfg.taxRate}%`);
+    if (monthlyInterest > 0) extras.push(`扣質押月息 $${fmt(monthlyInterest)}`);
     const reinvestDesc = state.reinvestDividend ? '配息再投入 ON' : '配息再投入 OFF';
     const totalDca = (state.pillars['0056'].dca || 0) + (state.pillars['00919'].dca || 0) + (state.pillars['00878'].dca || 0);
-    noteEl.innerHTML = `試算假設：<strong>${yieldDesc}</strong> · ${taxDesc} · ${intDesc} · 月 DCA $${fmt(totalDca)}（${reinvestDesc}）` +
+    const extraStr = extras.length > 0 ? ` · ${extras.join(' · ')}` : '';
+    noteEl.innerHTML = `試算假設：<strong>${yieldDesc}</strong>${extraStr} · 三本柱月 DCA $${fmt(totalDca)}（${reinvestDesc}）` +
       (cfg.yieldCap > 0 ? `<br>（註：上表依常態殖利率上限估算；若以目前最新一季高配息計算，現況年化月均為 $${fmt(rawMonthlyNow)}）` : '');
   }
 
@@ -6534,9 +6536,9 @@ function init() {
     });
   }
   const simPresets = {
-    conservative: { simYieldCap: 7, simTaxRate: 0, simDeductInterest: true },
-    realistic: { simYieldCap: 9, simTaxRate: 0, simDeductInterest: true },
-    optimistic: { simYieldCap: 12, simTaxRate: 0, simDeductInterest: true },
+    conservative: { simYieldCap: 7, simTaxRate: 0, simDeductInterest: false },
+    realistic: { simYieldCap: 9, simTaxRate: 0, simDeductInterest: false },
+    optimistic: { simYieldCap: 12, simTaxRate: 0, simDeductInterest: false },
     raw: { simYieldCap: 0, simTaxRate: 0, simDeductInterest: false }
   };
   document.querySelectorAll('#sim-presets-bar .sim-preset-btn').forEach(btn => {

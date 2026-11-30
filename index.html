@@ -3131,122 +3131,21 @@ const YAHOO_TICKERS = {
   '00662': '00662'
 };
 
+// 公開網頁預設值（已移除真實個人資產與配息明細；真實資料透過 Private JSONbin / localStorage 載入）
 const DEFAULT_PILLARS = {
-  '0056':  { shares: 59943,  dca: 10000, price: 39, dividend: 1.00, dividendMonths: [2, 5, 8, 11], myCost: 0 },
-  '00919': { shares: 99323,  dca: 8000,  price: 20, dividend: 0.78, dividendMonths: [1, 4, 7, 10], myCost: 0 },
-  '00878': { shares: 112136, dca: 14000, price: 25, dividend: 0.42, dividendMonths: [3, 6, 9, 12], myCost: 0 }
+  '0056':  { shares: 0, dca: 10000, price: 39, dividend: 0.50, dividendMonths: [2, 5, 8, 11], myCost: 0 },
+  '00919': { shares: 0, dca: 10000, price: 20, dividend: 0.50, dividendMonths: [1, 4, 7, 10], myCost: 0 },
+  '00878': { shares: 0, dca: 10000, price: 25, dividend: 0.50, dividendMonths: [3, 6, 9, 12], myCost: 0 }
 };
 
-const DEFAULT_RECORDS = [
-  { date: '2026-01-13', etf: '00919', costPrice: 21.45, shares: 97942, divPerShare: 0.540 },
-  { date: '2026-01-13', etf: '00918', costPrice: 21.69, shares: 622, divPerShare: 0.664 },
-  { date: '2026-02-10', etf: '0056', costPrice: 32.46, shares: 44163, divPerShare: 0.866 },
-  { date: '2026-02-10', etf: '0050', costPrice: 31.34, shares: 4581, divPerShare: 0.997 },
-  { date: '2026-03-23', etf: '00878', costPrice: 20.69, shares: 93519, divPerShare: 0.420 },
-  { date: '2026-04-09', etf: '台積電', costPrice: 1950, shares: 51, divPerShare: 5.902 },
-  { date: '2026-04-14', etf: '00919', costPrice: 20.94, shares: 98968, divPerShare: 0.78 },
-  { date: '2026-05-14', etf: '0056', costPrice: 33.20, shares: 59943, divPerShare: 1.00 }
-];
+const DEFAULT_RECORDS = [];
 
-// 2025 歷史配息紀錄（37 筆，總計 266,168 元，月均 22,180）
-const HISTORICAL_2025 = [
-  { date: '2025-01-02', etf: '00940', costPrice: 0, shares: 10911, divPerShare: 0.040 },
-  { date: '2025-01-09', etf: '台積電', costPrice: 0, shares: 18, divPerShare: 3.667 },
-  { date: '2025-01-13', etf: '00919', costPrice: 0, shares: 8538, divPerShare: 0.719 },
-  { date: '2025-01-14', etf: '00929', costPrice: 0, shares: 6871, divPerShare: 0.050 },
-  { date: '2025-02-03', etf: '00940', costPrice: 0, shares: 10911, divPerShare: 0.030 },
-  { date: '2025-02-04', etf: '00939', costPrice: 0, shares: 10814, divPerShare: 0.050 },
-  { date: '2025-02-17', etf: '00929', costPrice: 0, shares: 6871, divPerShare: 0.050 },
-  { date: '2025-02-19', etf: '0050', costPrice: 0, shares: 1074, divPerShare: 2.700 },
-  { date: '2025-02-19', etf: '0056', costPrice: 0, shares: 2817, divPerShare: 1.039 },
-  { date: '2025-03-03', etf: '00940', costPrice: 0, shares: 10911, divPerShare: 0.030 },
-  { date: '2025-03-07', etf: '00939', costPrice: 0, shares: 10814, divPerShare: 0.050 },
-  { date: '2025-03-18', etf: '00929', costPrice: 0, shares: 6871, divPerShare: 0.050 },
-  { date: '2025-03-18', etf: '00878', costPrice: 0, shares: 18540, divPerShare: 0.500 },
-  { date: '2025-03-27', etf: '00939', costPrice: 0, shares: 10814, divPerShare: 0.050 },
-  { date: '2025-04-10', etf: '台積電', costPrice: 0, shares: 20, divPerShare: 4.500 },
-  { date: '2025-04-15', etf: '00919', costPrice: 0, shares: 10538, divPerShare: 0.720 },
-  { date: '2025-04-15', etf: '00929', costPrice: 0, shares: 6871, divPerShare: 0.050 },
-  { date: '2025-04-25', etf: '00939', costPrice: 0, shares: 10814, divPerShare: 0.050 },
-  { date: '2025-05-14', etf: '0056', costPrice: 0, shares: 6148, divPerShare: 1.070 },
-  { date: '2025-05-19', etf: '00929', costPrice: 0, shares: 6871, divPerShare: 0.050 },
-  { date: '2025-05-26', etf: '00939', costPrice: 0, shares: 10814, divPerShare: 0.050 },
-  { date: '2025-06-13', etf: '00878', costPrice: 20.48, shares: 36230, divPerShare: 0.470 },
-  { date: '2025-06-25', etf: '00919', costPrice: 13.79, shares: 13.79, divPerShare: 0.041 },
-  { date: '2025-07-10', etf: '台積電', costPrice: 865, shares: 43, divPerShare: 4.372 },
-  { date: '2025-07-11', etf: '00919', costPrice: 22.42, shares: 50711, divPerShare: 0.720 },
-  { date: '2025-08-08', etf: '中華電', costPrice: 85.28, shares: 2000, divPerShare: 4.995 },
-  { date: '2025-08-08', etf: '0056', costPrice: 33.81, shares: 32789, divPerShare: 0.866 },
-  { date: '2025-08-08', etf: '0050', costPrice: 31.51, shares: 1593, divPerShare: 1.000 },
-  { date: '2025-08-22', etf: '00939', costPrice: 14.45, shares: 814, divPerShare: 0.068 },
-  { date: '2025-08-27', etf: '中鋼', costPrice: 26.41, shares: 296, divPerShare: 1.544 },
-  { date: '2025-09-11', etf: '00878', costPrice: 21.21, shares: 74945, divPerShare: 0.400 },
-  { date: '2025-10-15', etf: '00918', costPrice: 22.3, shares: 271, divPerShare: 0.517 },
-  { date: '2025-10-15', etf: '00919', costPrice: 21.21, shares: 58828, divPerShare: 0.540 },
-  { date: '2025-10-29', etf: '00939', costPrice: 14.31, shares: 814, divPerShare: 0.072 },
-  { date: '2025-11-14', etf: '0056', costPrice: 32.25, shares: 34462, divPerShare: 0.866 },
-  { date: '2025-11-27', etf: '國統', costPrice: 70.5, shares: 2000, divPerShare: 2.000 },
-  { date: '2025-12-12', etf: '00878', costPrice: 20.89, shares: 87656, divPerShare: 0.400 }
-];
+const HISTORICAL_2025 = [];
 
 const DEFAULT_GOALS = { a: 7, b: 8, c: 10 };
 
-// 質押借款預設值（Shawn 2026/04 現況，巢狀：借款內含擔保品）
-const DEFAULT_LOANS = [
-  { 
-    id: 'loan1',
-    borrowDate: '2025-06-13',
-    amount: 1115000,
-    rate: 2.5,
-    extendedTimes: 1,
-    maxExtensions: 2,
-    note: '已展延一次，剩一次。下次到期須借新還舊',
-    collaterals: [
-      { etf: '0056', shares: 12, pledgePrice: 0 },
-      { etf: '00878', shares: 39, pledgePrice: 0 },
-      { etf: '00919', shares: 28, pledgePrice: 0 }
-    ]
-  },
-  {
-    id: 'loan2',
-    borrowDate: '2025-06-24',
-    amount: 390000,
-    rate: 2.5,
-    extendedTimes: 1,
-    maxExtensions: 2,
-    note: '已展延一次，剩一次',
-    collaterals: [
-      { etf: '0050', shares: 4, pledgePrice: 0 },
-      { etf: '00919', shares: 22, pledgePrice: 0 }
-    ]
-  },
-  {
-    id: 'loan3',
-    borrowDate: '2025-12-02',
-    amount: 1005000,
-    rate: 2.5,
-    extendedTimes: 0,
-    maxExtensions: 2,
-    note: '',
-    collaterals: [
-      { etf: '0056', shares: 18, pledgePrice: 0 },
-      { etf: '00878', shares: 40, pledgePrice: 0 },
-      { etf: '00919', shares: 9, pledgePrice: 0 }
-    ]
-  },
-  {
-    id: 'loan4',
-    borrowDate: '2026-03-19',
-    amount: 546000,
-    rate: 2.5,
-    extendedTimes: 0,
-    maxExtensions: 2,
-    note: '',
-    collaterals: [
-      { etf: '00919', shares: 39, pledgePrice: 0 }
-    ]
-  }
-];
+// 質押借款預設值（空白；真實資料透過 Private JSONbin 同步）
+const DEFAULT_LOANS = [];
 
 // 舊版獨立擔保品清單預設值（不再使用，保留以防還有 reference）
 const DEFAULT_COLLATERALS = [];
@@ -5529,13 +5428,21 @@ function renderCollateralSummary() {
   tbody.appendChild(trTotal);
 }
 
+function getLoanDueDate(loan) {
+  if (loan.dueDate && /^\d{4}-\d{2}-\d{2}$/.test(loan.dueDate)) {
+    return new Date(loan.dueDate + 'T00:00:00');
+  }
+  const borrow = new Date(loan.borrowDate);
+  const monthsAfter = ((loan.extendedTimes || 0) + 1) * 6;
+  const due = new Date(borrow);
+  due.setMonth(due.getMonth() + monthsAfter);
+  return due;
+}
+
 function computeNextLoanDue(loans) {
   let nearest = null;
   loans.forEach(l => {
-    const borrow = new Date(l.borrowDate);
-    const monthsAfter = (l.extendedTimes + 1) * 6;
-    const due = new Date(borrow);
-    due.setMonth(due.getMonth() + monthsAfter);
+    const due = getLoanDueDate(l);
     if (!nearest || due < nearest.dueDate) {
       nearest = { dueDate: due, amount: l.amount, loan: l };
     }
@@ -5557,10 +5464,7 @@ function renderLoanCards() {
   
   loans.forEach((loan, idx) => {
     const realIdx = state.loans.indexOf(loan);
-    const borrow = new Date(loan.borrowDate);
-    const monthsAfter = (loan.extendedTimes + 1) * 6;
-    const due = new Date(borrow);
-    due.setMonth(due.getMonth() + monthsAfter);
+    const due = getLoanDueDate(loan);
     const days = Math.ceil((due - new Date()) / (1000 * 60 * 60 * 24));
     
     let statusBadge, statusClass;
@@ -5604,6 +5508,7 @@ function renderLoanCards() {
           <!-- 借款基本資訊（可編輯）-->
           <div class="loan-edit-grid">
             <label>借款日<input type="date" value="${loan.borrowDate}" data-loan-idx="${realIdx}" data-field="borrowDate"></label>
+            <label>實際到期日<input type="date" value="${loan.dueDate || ''}" data-loan-idx="${realIdx}" data-field="dueDate" title="填入券商實際到期日；留空則自動以借款日+6個月推算"></label>
             <label>金額<input type="number" value="${loan.amount}" data-loan-idx="${realIdx}" data-field="amount" step="1000"></label>
             <label>利率<input type="number" value="${loan.rate}" data-loan-idx="${realIdx}" data-field="rate" step="0.01">%</label>
             <label>展延次數<input type="number" value="${loan.extendedTimes}" data-loan-idx="${realIdx}" data-field="extendedTimes" min="0" max="${loan.maxExtensions}">/${loan.maxExtensions}</label>
@@ -5659,13 +5564,14 @@ function renderLoanCards() {
           <div style="margin-top: 12px; padding: 10px 14px; background: rgba(74, 131, 184, 0.06); border-left: 3px solid var(--p-00919); border-radius: 0 6px 6px 0; font-size: 11px; line-height: 1.7; color: var(--text-muted);">
             <strong style="color: var(--text);">📖 展延 / 借新還舊操作說明</strong><br>
             <strong style="color: var(--accent);">展延（剩 ${loan.maxExtensions - loan.extendedTimes} 次）：</strong>${loan.extendedTimes < loan.maxExtensions ? '點下方「🔄 一鍵展延」自動 +1 展延次數、輸入新利率，到期日會自動往後 6 個月。' : '<span style="color:var(--danger);">已用完展延次數，下次必須借新還舊。</span>'}<br>
-            <strong style="color: var(--accent);">借新還舊：</strong>展延用完後到期，要刪除這筆 → 新增一筆（金額可調整、利率用當時值）。借款日是新的那天，擔保品要重新登。<br>
+            <strong style="color: var(--accent);">借新還舊：</strong>點下方「🔁 一鍵借新還舊」會保留原本所有擔保品，自動更新新借款日、金額與利率，並將展延次數歸零重算。<br>
             <strong style="color: var(--accent);">手動修改：</strong>借款日、金額、利率、展延次數任一格直接點輸入框改。<strong style="color: var(--text);">展延時不要改借款日</strong>（系統用借款日 + 展延次數×6個月 自動算到期日）。
           </div>
           
           <!-- 操作按鈕 -->
           <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
             ${loan.extendedTimes < loan.maxExtensions ? `<button class="btn-cta btn-cta-primary" data-action="extend-loan" data-loan-idx="${realIdx}" style="font-size: 12px;">🔄 一鍵展延（+1 次）</button>` : ''}
+            <button class="btn-cta" data-action="rollover-loan" data-loan-idx="${realIdx}" style="font-size: 12px; background: var(--p-00919); color: #fff; border: none;">🔁 一鍵借新還舊</button>
             <button class="btn" data-action="delete-loan" data-loan-idx="${realIdx}" style="color:var(--danger); margin-left: auto;">🗑 刪除這筆借款</button>
           </div>
         </div>
@@ -5683,7 +5589,7 @@ function renderLoanCards() {
       const lidx = parseInt(e.target.dataset.loanIdx);
       const field = e.target.dataset.field;
       let val;
-      if (field === 'borrowDate') val = e.target.value;
+      if (field === 'borrowDate' || field === 'dueDate') val = e.target.value;
       else val = parseFloat(e.target.value) || 0;
       state.loans[lidx][field] = val;
       saveState();
@@ -5738,6 +5644,58 @@ function renderLoanCards() {
         
         loan.extendedTimes += 1;
         loan.rate = newRate;
+        saveState();
+        renderLoans();
+      } else if (action === 'rollover-loan') {
+        const loan = state.loans[lidx];
+        const todayStr = new Date().toISOString().split('T')[0];
+        const newDateStr = prompt(
+          `🔁 借款 #${lidx + 1} 借新還舊\n` +
+          `（會保留原本 ${(loan.collaterals || []).length} 筆擔保品，展延次數歸零）\n\n` +
+          `新借款日（格式 YYYY-MM-DD）？`,
+          todayStr
+        );
+        if (newDateStr === null) return;
+        const cleanDate = newDateStr.trim().replace(/\//g, '-');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) { alert('日期格式無效，請輸入 YYYY-MM-DD'); return; }
+
+        const newRateStr = prompt(`借新還舊後的新利率（%）？`, String(loan.rate));
+        if (newRateStr === null) return;
+        const newRate = parseFloat(newRateStr);
+        if (!newRate || newRate <= 0) { alert('利率無效'); return; }
+
+        const newAmountStr = prompt(`借新還舊後的新借款金額（元）？（不變直接按確定）`, String(loan.amount));
+        if (newAmountStr === null) return;
+        const newAmount = parseFloat(newAmountStr);
+        if (!newAmount || newAmount <= 0) { alert('金額無效'); return; }
+
+        const newDue = new Date(cleanDate);
+        newDue.setMonth(newDue.getMonth() + 6);
+        const defaultDueIso = newDue.toISOString().split('T')[0];
+        const dueInput = prompt(`券商實際到期日（YYYY-MM-DD，預設自動加 6 個月）？`, defaultDueIso);
+        if (dueInput === null) return;
+        const cleanDue = dueInput.trim().replace(/\//g, '-');
+        if (cleanDue && !/^\d{4}-\d{2}-\d{2}$/.test(cleanDue)) { alert('到期日格式無效'); return; }
+        const newDueStr = (cleanDue ? new Date(cleanDue + 'T00:00:00') : newDue).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+
+        if (!confirm(
+          `確認借新還舊：\n\n` +
+          `借款日：${loan.borrowDate} → ${cleanDate}\n` +
+          `金額：$${fmt(loan.amount)} → $${fmt(newAmount)}\n` +
+          `利率：${loan.rate}% → ${newRate}%\n` +
+          `展延次數：${loan.extendedTimes}/${loan.maxExtensions} → 0/${loan.maxExtensions}\n` +
+          `擔保品：保留原 ${(loan.collaterals || []).length} 筆\n` +
+          `新下次到期：${newDueStr}\n\n` +
+          `月利息：$${fmt(loan.amount * loan.rate / 100 / 12)} → $${fmt(newAmount * newRate / 100 / 12)}`
+        )) return;
+
+        const oldDate = loan.borrowDate;
+        loan.borrowDate = cleanDate;
+        loan.dueDate = cleanDue || '';
+        loan.amount = newAmount;
+        loan.rate = newRate;
+        loan.extendedTimes = 0;
+        loan.note = `${cleanDate.replace(/-/g, '/')} 借新還舊（原 ${oldDate.replace(/-/g, '/')}）`;
         saveState();
         renderLoans();
       } else if (action === 'add-loan-collateral') {
@@ -6409,7 +6367,7 @@ function init() {
       '2025': HISTORICAL_2025
     };
     
-    const availableYears = Object.keys(templates).filter(y => !existingYears.has(y));
+    const availableYears = Object.keys(templates).filter(y => templates[y].length > 0 && !existingYears.has(y));
     
     if (availableYears.length === 0) {
       alert(
@@ -6594,7 +6552,7 @@ function promptSyncShares(newPurchases) {
   });
   
   document.getElementById('reset-loans').addEventListener('click', () => {
-    if (confirm('將借款資料重設為預設值（你的 4 筆 305.6 萬）？\n目前資料會被覆蓋。')) {
+    if (confirm('將借款資料清空為預設狀態？\n目前本機資料會被覆蓋（若要還原請從 JSONbin 下載）。')) {
       state.loans = JSON.parse(JSON.stringify(DEFAULT_LOANS));
       saveState();
       renderLoans();

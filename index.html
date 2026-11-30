@@ -3778,16 +3778,21 @@ function updateDashboard() {
   let html = '';
   
   if (strictAchieved.length > 0) {
+    // 逢 5 萬／10 萬自動收合該區間前 1~4 萬小勳章；若降息跌破門檻則自動重新展開
+    const maxStrictMw = strictAchieved[strictAchieved.length - 1].mw;
+    const latestFiveGate = Math.floor(maxStrictMw / 5) * 5;
+    const displayedStrict = strictAchieved.filter(a => a.mw % 5 === 0 || a.mw > latestFiveGate);
     html += `<div class="achievement-section">
       <div class="achievement-label">🏆 已征服（自然月配每月實領）</div>
       <div class="achievement-badges">
-        ${strictAchieved.map(a => {
+        ${displayedStrict.map(a => {
           const tier = Math.min(6, Math.floor(a.mw / 5));
           const isMajor10 = a.mw % 10 === 0;
           const isMajor5 = !isMajor10 && a.mw % 5 === 0;
           const icon = isMajor10 ? '👑' : (isMajor5 ? '◆' : '★');
           const cls = `badge-achieved badge-tier-${isMajor10 ? tier : Math.min(5, tier)}${isMajor10 ? ' badge-major-10' : (isMajor5 ? ' badge-major-5' : '')}`;
-          return `<span class="${cls}">${icon} ${a.label}</span>`;
+          const tip = a.mw % 5 === 0 ? ` title="已達成 ${a.label}（自動收合前段 1 萬級距小勳章）"` : '';
+          return `<span class="${cls}"${tip}>${icon} ${a.label}</span>`;
         }).join('')}
       </div>
     </div>`;

@@ -960,15 +960,15 @@ details.collapsible summary:hover { color: var(--accent); }
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 18px 14px 12px;
+  padding: 22px 14px 14px;
   overflow-x: auto;
 }
 .month-bars {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   align-items: flex-end;
-  min-width: 600px;
-  height: 180px;
+  min-width: 740px;
+  height: 185px;
 }
 .month-col {
   flex: 1;
@@ -981,13 +981,14 @@ details.collapsible summary:hover { color: var(--accent); }
   flex: 1;
   display: flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: 4px;
   width: 100%;
   justify-content: center;
 }
 .month-bar-wrap {
   flex: 1;
-  max-width: 14px;
+  min-width: 24px;
+  max-width: 32px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -995,17 +996,17 @@ details.collapsible summary:hover { color: var(--accent); }
   justify-content: flex-end;
 }
 .month-bar-value {
-  font-size: 9px;
+  font-size: 10px;
+  line-height: 1.2;
   color: var(--text-muted);
   font-family: 'JetBrains Mono', monospace;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
   white-space: nowrap;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
+  text-align: center;
 }
 .month-bar {
-  width: 100%;
-  border-radius: 2px 2px 0 0;
+  width: 14px;
+  border-radius: 3px 3px 0 0;
   min-height: 1px;
 }
 .month-label {
@@ -6268,8 +6269,10 @@ function renderAnnualComparison() {
   html += '<div class="month-legend">';
   years.forEach((y, idx) => {
     const color = getYearColor(idx);
+    const isFuture = Number(y) > currentYearNum;
     const isYTD = y === latestYear && isPartialYear;
-    html += `<span class="legend-item"><span class="legend-dot" style="background:${color};"></span>${y}${isYTD ? ' (YTD)' : ''}</span>`;
+    const suffix = isFuture ? ' (預登)' : (isYTD ? ' (YTD)' : '');
+    html += `<span class="legend-item"><span class="legend-dot" style="background:${color};"></span>${y}${suffix}</span>`;
   });
   html += '</div></div>';
   

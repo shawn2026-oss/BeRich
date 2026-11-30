@@ -454,6 +454,47 @@ body {
 }
 
 /* === Progress Table === */
+.sim-presets-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sim-preset-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.sim-preset-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.sim-preset-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.sim-assumptions-note {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+.net-sub {
+  display: block;
+  font-size: 10px;
+  color: var(--text-dim);
+  font-weight: 400;
+  margin-top: 2px;
+}
 .progress-table-wrapper {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -3069,12 +3110,30 @@ details.collapsible summary {
             <div class="field-label"><span>年終獎金一次性投入（投00878）</span></div>
             <input type="number" id="annual-bonus" value="0" min="0" step="10000">
           </div>
+          <div class="field">
+            <div class="field-label"><span>試算年化殖利率上限（%）<small style="color:var(--text-dim);">0 = 照最新季</small></span></div>
+            <input type="number" id="sim-yield-cap" value="9" min="0" max="25" step="0.5">
+          </div>
+          <div class="field">
+            <div class="field-label"><span>再投入稅費緩衝（% 健保+稅）</span></div>
+            <input type="number" id="sim-tax-rate" value="0" min="0" max="40" step="1">
+          </div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label class="reinvest-toggle">
+              <input type="checkbox" id="sim-deduct-interest" checked>
+              <span class="reinvest-track"><span class="reinvest-thumb"></span></span>
+              <span class="reinvest-text">
+                <strong>試算扣除質押利息</strong>
+                <span class="reinvest-desc">自動從再投入股息扣除目前所有質押借款的月利息，避免高估複利速度，並顯示扣息後淨月領。</span>
+              </span>
+            </label>
+          </div>
         </div>
       </div>
     </details>
     <div style="margin-top: 14px; padding: 12px 16px; background: var(--accent-bg); border-radius: 8px; font-size: 12px; line-height: 1.6; color: var(--text);">
-      <strong>下方卡片代表：</strong>依「現有股數＋每月 DCA 加碼＋配息再投入」的累積速度，預估三支ETF 都達到下列每月配息目標的時間點。<br>
-      <span style="color: var(--text-muted);">會員自由調整目標金額或 DCA 金額，數字會即時重算。</span>
+      <strong>下方卡片代表：</strong>依「現有股數＋每月 DCA 加碼＋試算條件（殖利率上限、稅費、質押息）」的累積速度，預估三支ETF 都達到下列每月配息目標的時間點。<br>
+      <span style="color: var(--text-muted);">可自由切換下方試算情境或調整目標與 DCA 金額，數字會即時重算。</span>
     </div>
     <div class="results-grid" id="results-grid" style="margin-top: 14px;"></div>
   </section>
@@ -3082,6 +3141,13 @@ details.collapsible summary {
   <!-- ============ 逐年推進 ============ -->
   <section class="section">
     <div class="section-title">逐年推進表（基於試算參數）</div>
+    <div class="sim-presets-bar" id="sim-presets-bar">
+      <button type="button" class="sim-preset-btn" data-preset="conservative">🛡️ 保守 (7%)</button>
+      <button type="button" class="sim-preset-btn" data-preset="realistic">⚖️ 務實 (9%)</button>
+      <button type="button" class="sim-preset-btn" data-preset="optimistic">📈 偏樂觀 (12%)</button>
+      <button type="button" class="sim-preset-btn" data-preset="raw">🚀 現況不折價</button>
+    </div>
+    <div class="sim-assumptions-note" id="sim-assumptions-note"></div>
     <div class="progress-table-wrapper">
       <div class="progress-scroll">
         <table class="progress-table">
@@ -3175,6 +3241,9 @@ function loadState() {
         annualBonus: parsed.annualBonus || 0,
         customProxy: parsed.customProxy || '',
         reinvestDividend: parsed.reinvestDividend === true,
+        simYieldCap: typeof parsed.simYieldCap === 'number' ? parsed.simYieldCap : 9,
+        simTaxRate: typeof parsed.simTaxRate === 'number' ? parsed.simTaxRate : 0,
+        simDeductInterest: parsed.simDeductInterest !== false,
         githubToken: parsed.githubToken || '',
         githubRepo: parsed.githubRepo || 'shawn2026-oss/BeRich',
         githubWorkflow: parsed.githubWorkflow || 'fetch-prices.yml',
@@ -3204,6 +3273,9 @@ function loadState() {
     annualBonus: 0,
     customProxy: '',
     reinvestDividend: false,
+    simYieldCap: 9,
+    simTaxRate: 0,
+    simDeductInterest: true,
     githubToken: '',
     githubRepo: 'shawn2026-oss/BeRich',
     githubWorkflow: 'fetch-prices.yml',
@@ -3711,6 +3783,80 @@ function updateGoals(monthly) {
   });
 }
 
+// === 試算輔助：務實參數（殖利率上限、稅費緩衝、質押月息）===
+function getSimConfig() {
+  return {
+    yieldCap: typeof state.simYieldCap === 'number' ? state.simYieldCap : 9,
+    taxRate: typeof state.simTaxRate === 'number' ? state.simTaxRate : 0,
+    deductInterest: state.simDeductInterest !== false
+  };
+}
+
+function getAnnualLoanInterest() {
+  return (state.loans || []).reduce((s, l) => s + ((l.amount || 0) * (l.rate || 0) / 100), 0);
+}
+
+function getSimPrice(etf) {
+  const p = state.pillars[etf];
+  return (state.latestPrices && state.latestPrices[etf]) || (p && p.price) || 0;
+}
+
+function getSimDividend(etf) {
+  const p = state.pillars[etf];
+  if (!p || !(p.dividend > 0)) return 0;
+  const { yieldCap } = getSimConfig();
+  const px = getSimPrice(etf);
+  if (yieldCap > 0 && px > 0) {
+    const maxQuarterly = px * (yieldCap / 100) / 4;
+    return Math.min(p.dividend, maxQuarterly);
+  }
+  return p.dividend;
+}
+
+function stepSimulationMonth(shares, monthInYear) {
+  const etfs = ['0056', '00919', '00878'];
+  const { taxRate, deductInterest } = getSimConfig();
+  const taxFactor = Math.max(0, 1 - taxRate / 100);
+  const monthlyInterest = deductInterest ? getAnnualLoanInterest() / 12 : 0;
+
+  // 1. 每月定期定額 DCA
+  etfs.forEach(etf => {
+    const p = state.pillars[etf];
+    const px = getSimPrice(etf);
+    if (px > 0 && p.dca > 0) shares[etf] += p.dca / px;
+  });
+
+  // 2. 配息再投入（先扣稅費與質押月息）+ 除息加碼
+  const payingEtfs = etfs.filter(etf => state.pillars[etf].dividendMonths.includes(monthInYear));
+  if (state.reinvestDividend && payingEtfs.length > 0) {
+    const netDivs = {};
+    let totalNet = 0;
+    payingEtfs.forEach(etf => {
+      const net = shares[etf] * getSimDividend(etf) * taxFactor;
+      netDivs[etf] = net;
+      totalNet += net;
+    });
+    const availableAfterInterest = Math.max(0, totalNet - monthlyInterest);
+    const ratio = totalNet > 0 ? availableAfterInterest / totalNet : 0;
+    payingEtfs.forEach(etf => {
+      const px = getSimPrice(etf);
+      if (px > 0) shares[etf] += (netDivs[etf] * ratio) / px;
+    });
+  }
+  payingEtfs.forEach(etf => {
+    const px = getSimPrice(etf);
+    if (state.quarterlyBoost > 0 && px > 0) {
+      shares[etf] += state.quarterlyBoost / px;
+    }
+  });
+
+  // 3. 年終獎金（12 月投 00878）
+  const px878 = getSimPrice('00878');
+  if (monthInYear === 12 && state.annualBonus > 0 && px878 > 0) {
+    shares['00878'] += state.annualBonus / px878;
+  }
+}
+
 // === 計算照目前DCA速度達標的時間 ===
 function computeDCATime(targetMonthly, maxYears = 30) {
   const etfs = ['0056', '00919', '00878'];
@@ -3730,23 +3876,7 @@ function computeDCATime(targetMonthly, maxYears = 30) {
   
   for (let m = 1; m <= maxYears * 12; m++) {
     const monthInYear = ((m - 1) % 12) + 1;
-    etfs.forEach(etf => {
-      const p = state.pillars[etf];
-      // DCA 金額 / 股價 = 買到的股數
-      if (p.price > 0) shares[etf] += p.dca / p.price;
-      if (p.dividendMonths.includes(monthInYear)) {
-        if (state.reinvestDividend) {
-          const dividendCash = shares[etf] * p.dividend;
-          if (p.price > 0) shares[etf] += dividendCash / p.price;
-        }
-        if (state.quarterlyBoost > 0 && p.price > 0) {
-          shares[etf] += state.quarterlyBoost / p.price;
-        }
-      }
-    });
-    if (monthInYear === 12 && state.annualBonus > 0 && state.pillars['00878'].price > 0) {
-      shares['00878'] += state.annualBonus / state.pillars['00878'].price;
-    }
+    stepSimulationMonth(shares, monthInYear);
     if (etfs.every(e => shares[e] >= targetShares[e])) {
       return m;
     }
@@ -3810,23 +3940,7 @@ function simulate(maxYears = 30) {
   
   for (let m = 1; m <= maxYears * 12; m++) {
     const monthInYear = ((m - 1) % 12) + 1;
-    etfs.forEach(etf => {
-      const p = state.pillars[etf];
-      // DCA 金額 ÷ 股價 = 買到的股數
-      if (p.price > 0) shares[etf] += p.dca / p.price;
-      if (p.dividendMonths.includes(monthInYear)) {
-        if (state.reinvestDividend) {
-          const dividendCash = shares[etf] * p.dividend;
-          if (p.price > 0) shares[etf] += dividendCash / p.price;
-        }
-        if (state.quarterlyBoost > 0 && p.price > 0) {
-          shares[etf] += state.quarterlyBoost / p.price;
-        }
-      }
-    });
-    if (monthInYear === 12 && state.annualBonus > 0 && state.pillars['00878'].price > 0) {
-      shares['00878'] += state.annualBonus / state.pillars['00878'].price;
-    }
+    stepSimulationMonth(shares, monthInYear);
     history.push({ month: m, shares: { ...shares } });
     
     if (reachedA < 0 && etfs.every(e => shares[e] >= targetA[e])) reachedA = m;
@@ -3836,15 +3950,14 @@ function simulate(maxYears = 30) {
 }
 
 function computeTargetShares(monthlyTarget) {
-  // 內部單位「股」：每月各支ETF獨立配息要達到 monthlyTarget
-  // 配息 = shares × dividend = monthlyTarget → shares = monthlyTarget / dividend
+  // 內部單位「股」：每月各支ETF獨立配息要達到 monthlyTarget（依試算殖利率計算）
   const t = {};
   ['0056', '00919', '00878'].forEach(etf => {
-    const p = state.pillars[etf];
-    if (p.dividend > 0) {
-      t[etf] = monthlyTarget / p.dividend;  // 股
+    const simDiv = getSimDividend(etf);
+    if (simDiv > 0) {
+      t[etf] = monthlyTarget / simDiv;  // 股
     } else {
-      t[etf] = 999; // 不可能達標
+      t[etf] = 999999999; // 不可能達標
     }
   });
   return t;
@@ -3923,6 +4036,43 @@ function updateSimulation() {
     grid.appendChild(card);
   });
   
+  // 更新試算預設按鈕狀態與假設說明
+  const cfg = getSimConfig();
+  const monthlyInterest = cfg.deductInterest ? getAnnualLoanInterest() / 12 : 0;
+  const presetsBar = document.getElementById('sim-presets-bar');
+  if (presetsBar) {
+    let activePreset = '';
+    if (cfg.yieldCap === 7 && cfg.taxRate === 0 && cfg.deductInterest) activePreset = 'conservative';
+    else if (cfg.yieldCap === 9 && cfg.taxRate === 0 && cfg.deductInterest) activePreset = 'realistic';
+    else if (cfg.yieldCap === 12 && cfg.taxRate === 0 && cfg.deductInterest) activePreset = 'optimistic';
+    else if (cfg.yieldCap === 0 && cfg.taxRate === 0 && !cfg.deductInterest) activePreset = 'raw';
+    presetsBar.querySelectorAll('.sim-preset-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.preset === activePreset);
+    });
+  }
+  const simYieldInp = document.getElementById('sim-yield-cap');
+  const simTaxInp = document.getElementById('sim-tax-rate');
+  const simIntChk = document.getElementById('sim-deduct-interest');
+  if (simYieldInp && document.activeElement !== simYieldInp) simYieldInp.value = cfg.yieldCap;
+  if (simTaxInp && document.activeElement !== simTaxInp) simTaxInp.value = cfg.taxRate;
+  if (simIntChk) simIntChk.checked = cfg.deductInterest;
+
+  const rawMonthlyNow = (
+    state.pillars['0056'].shares * state.pillars['0056'].dividend * 4 +
+    state.pillars['00919'].shares * state.pillars['00919'].dividend * 4 +
+    state.pillars['00878'].shares * state.pillars['00878'].dividend * 4
+  ) / 12;
+  const noteEl = document.getElementById('sim-assumptions-note');
+  if (noteEl) {
+    const yieldDesc = cfg.yieldCap > 0 ? `年化殖利率上限 ${cfg.yieldCap}%` : '不設殖利率上限（照最新一季）';
+    const taxDesc = cfg.taxRate > 0 ? `再投入扣稅費 ${cfg.taxRate}%` : '不扣稅費';
+    const intDesc = monthlyInterest > 0 ? `扣質押月息 $${fmt(monthlyInterest)}` : '不扣質押息';
+    const reinvestDesc = state.reinvestDividend ? '配息再投入 ON' : '配息再投入 OFF';
+    const totalDca = (state.pillars['0056'].dca || 0) + (state.pillars['00919'].dca || 0) + (state.pillars['00878'].dca || 0);
+    noteEl.innerHTML = `試算假設：<strong>${yieldDesc}</strong> · ${taxDesc} · ${intDesc} · 月 DCA $${fmt(totalDca)}（${reinvestDesc}）` +
+      (cfg.yieldCap > 0 ? `<br>（註：上表依常態殖利率上限估算；若以目前最新一季高配息計算，現況年化月均為 $${fmt(rawMonthlyNow)}）` : '');
+  }
+
   // Progress table
   const tbody = document.getElementById('progress-tbody');
   tbody.innerHTML = '';
@@ -3935,25 +4085,29 @@ function updateSimulation() {
     const idx = y * 12;
     if (idx >= sim.history.length) break;
     const s = sim.history[idx].shares;
-    // s[etf] 是股數；月配息 = (股數 × 每股配息 × 4 季) / 12 個月
+    // s[etf] 是股數；月配息 = (股數 × 試算每股配息 × 4 季) / 12 個月
     const monthly = (
-      s['0056'] * state.pillars['0056'].dividend * 4 +
-      s['00919'] * state.pillars['00919'].dividend * 4 +
-      s['00878'] * state.pillars['00878'].dividend * 4
+      s['0056'] * getSimDividend('0056') * 4 +
+      s['00919'] * getSimDividend('00919') * 4 +
+      s['00878'] * getSimDividend('00878') * 4
     ) / 12;
+    const netMonthly = Math.max(0, monthly - monthlyInterest);
     const tr = document.createElement('tr');
     if (sim.reachedA >= 0 && y === Math.ceil(sim.reachedA / 12)) tr.classList.add('milestone-a');
     if (sim.reachedB >= 0 && y === Math.ceil(sim.reachedB / 12)) tr.classList.add('milestone-b');
     const c1 = s['0056'] >= sim.targetA['0056'] ? 'cell-reached' : '';
     const c2 = s['00919'] >= sim.targetA['00919'] ? 'cell-reached' : '';
     const c3 = s['00878'] >= sim.targetA['00878'] ? 'cell-reached' : '';
+    const monthlyHtml = monthlyInterest > 0
+      ? `${fmt(monthly)}<span class="net-sub">扣息淨 ${fmt(netMonthly)}</span>`
+      : fmt(monthly);
     // 顯示「張」：股 / 1000
     tr.innerHTML = `
       <td>${y === 0 ? '今天' : '第 ' + y + ' 年'}</td>
       <td class="${c1}">${fmt1(s['0056'] / 1000)}</td>
       <td class="${c2}">${fmt1(s['00919'] / 1000)}</td>
       <td class="${c3}">${fmt1(s['00878'] / 1000)}</td>
-      <td>${fmt(monthly)}</td>
+      <td>${monthlyHtml}</td>
     `;
     tbody.appendChild(tr);
   }
@@ -6348,6 +6502,53 @@ function init() {
     state.reinvestDividend = e.target.checked;
     saveState();
     updateAll();
+  });
+
+  // 務實試算參數（殖利率上限、稅費緩衝、扣質押息 + 快捷情境按鈕）
+  const simCfgInit = getSimConfig();
+  const simYieldEl = document.getElementById('sim-yield-cap');
+  const simTaxEl = document.getElementById('sim-tax-rate');
+  const simIntEl = document.getElementById('sim-deduct-interest');
+  if (simYieldEl) {
+    simYieldEl.value = simCfgInit.yieldCap;
+    simYieldEl.addEventListener('input', e => {
+      state.simYieldCap = Math.max(0, parseFloat(e.target.value) || 0);
+      saveState();
+      updateAll();
+    });
+  }
+  if (simTaxEl) {
+    simTaxEl.value = simCfgInit.taxRate;
+    simTaxEl.addEventListener('input', e => {
+      state.simTaxRate = Math.max(0, Math.min(50, parseFloat(e.target.value) || 0));
+      saveState();
+      updateAll();
+    });
+  }
+  if (simIntEl) {
+    simIntEl.checked = simCfgInit.deductInterest;
+    simIntEl.addEventListener('change', e => {
+      state.simDeductInterest = e.target.checked;
+      saveState();
+      updateAll();
+    });
+  }
+  const simPresets = {
+    conservative: { simYieldCap: 7, simTaxRate: 0, simDeductInterest: true },
+    realistic: { simYieldCap: 9, simTaxRate: 0, simDeductInterest: true },
+    optimistic: { simYieldCap: 12, simTaxRate: 0, simDeductInterest: true },
+    raw: { simYieldCap: 0, simTaxRate: 0, simDeductInterest: false }
+  };
+  document.querySelectorAll('#sim-presets-bar .sim-preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = simPresets[btn.dataset.preset];
+      if (!p) return;
+      state.simYieldCap = p.simYieldCap;
+      state.simTaxRate = p.simTaxRate;
+      state.simDeductInterest = p.simDeductInterest;
+      saveState();
+      updateAll();
+    });
   });
   
   // Reset pillars

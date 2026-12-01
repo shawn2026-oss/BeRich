@@ -2753,6 +2753,135 @@ details.collapsible summary {
   font-size: 13px !important;
 }
 
+/* === 閒錢配置雷達（逢高減債 vs 逢低買股）=== */
+.radar-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+}
+.radar-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  border-left: 4px solid var(--success);
+  background: var(--success-bg);
+}
+.radar-banner.signal-yellow {
+  border-left-color: var(--warning);
+  background: rgba(201, 122, 74, 0.12);
+}
+.radar-banner.signal-red {
+  border-left-color: var(--danger);
+  background: rgba(201, 87, 87, 0.12);
+}
+.radar-signal-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.radar-signal-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+.radar-spread-box {
+  text-align: right;
+  font-family: 'JetBrains Mono', monospace;
+}
+.radar-spread-val {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.radar-spread-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+.radar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .radar-grid { grid-template-columns: 1fr; }
+  .radar-spread-box { text-align: left; }
+}
+.radar-item {
+  background: var(--bg-input);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 12px 14px;
+  position: relative;
+}
+.radar-item.best-pick {
+  border-color: var(--success);
+  box-shadow: 0 0 0 1px rgba(74, 157, 94, 0.25);
+}
+.radar-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.radar-etf-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 14px;
+}
+.radar-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.radar-badge.green { background: var(--success-bg); color: var(--success); }
+.radar-badge.yellow { background: rgba(201, 122, 74, 0.14); color: var(--warning); }
+.radar-badge.red { background: rgba(201, 87, 87, 0.14); color: var(--danger); }
+.radar-yield-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+.radar-item-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  line-height: 1.55;
+  font-family: 'JetBrains Mono', monospace;
+}
+.radar-footer {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--bg-card-hi);
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.radar-footer.urgent {
+  border-color: var(--danger);
+  background: rgba(201, 87, 87, 0.08);
+  color: var(--text);
+}
 </style>
 </head>
 <body>
@@ -2980,6 +3109,15 @@ details.collapsible summary {
       </div>
     </div>
     <div class="pillars-grid" id="pillars-grid"></div>
+  </section>
+
+  <!-- ============ 閒錢配置雷達（逢高減債 vs 逢低買股）============ -->
+  <section class="section">
+    <div class="section-row">
+      <div class="section-title">🧭 閒錢雷達（逢高減債 vs 逢低買股）</div>
+      <button class="btn" id="edit-radar-settings">⚙ 調整燈號門檻</button>
+    </div>
+    <div class="radar-card" id="buy-vs-repay-radar"></div>
   </section>
 
   <!-- ============ 買入登記（合併區）============ -->
@@ -3284,11 +3422,16 @@ details.collapsible summary {
       <button type="button" class="sim-preset-btn" data-preset="realistic">⚖️ 務實 (9%)</button>
       <button type="button" class="sim-preset-btn" data-preset="optimistic">📈 偏樂觀 (12%)</button>
       <button type="button" class="sim-preset-btn" data-preset="raw">🚀 照本季高息</button>
-      <label class="sim-extra-inline" title="定期定額外，每月從股息或剩餘現金額外加碼金額（以萬為單位，可填 0）">
-        <span>每月額外加碼</span>
-        <input type="number" id="sim-extra-wan" value="3" min="0" max="50" step="0.5">
-        <span>萬</span>
-      </label>
+      <div class="sim-extra-inline" style="gap: 6px;">
+        <select id="sim-extra-mode" style="background: transparent; border: none; font-family: inherit; font-size: 12px; font-weight: 700; color: var(--text); cursor: pointer; outline: none;">
+          <option value="pct">股息再投入</option>
+          <option value="fixed">固定月加碼</option>
+        </select>
+        <input type="number" id="sim-reinvest-pct" value="50" min="0" max="100" step="5" title="每季領到的股息再投入比例（0%～100%，會隨股息成長自動複利放大）">
+        <span id="sim-reinvest-pct-unit">%</span>
+        <input type="number" id="sim-extra-wan" value="3" min="0" max="50" step="0.5" style="display:none;" title="定期定額外，每月固定額外加碼金額（以萬為單位，可填 0）">
+        <span id="sim-extra-wan-unit" style="display:none;">萬</span>
+      </div>
     </div>
     <div class="sim-assumptions-note" id="sim-assumptions-note"></div>
     <div class="retire-callout" id="retire-callout" style="display:none;"></div>
@@ -3389,6 +3532,8 @@ function loadState() {
         simTaxRate: typeof parsed.simTaxRate === 'number' ? parsed.simTaxRate : 0,
         simDeductInterest: parsed.simDeductInterest === true,
         simExtraMonthlyWan: typeof parsed.simExtraMonthlyWan === 'number' ? parsed.simExtraMonthlyWan : 3,
+        simExtraMode: parsed.simExtraMode === 'fixed' ? 'fixed' : 'pct',
+        simReinvestPct: typeof parsed.simReinvestPct === 'number' ? parsed.simReinvestPct : 50,
         retireYears: typeof parsed.retireYears === 'number' ? parsed.retireYears : 14,
         githubToken: parsed.githubToken || '',
         githubRepo: parsed.githubRepo || 'shawn2026-oss/BeRich',
@@ -3404,7 +3549,8 @@ function loadState() {
         watchlist: parsed.watchlist || ['0050', '台積電'],
         loans: parsed.loans || JSON.parse(JSON.stringify(DEFAULT_LOANS)),
         collaterals: parsed.collaterals || JSON.parse(JSON.stringify(DEFAULT_COLLATERALS)),
-        loanSettings: parsed.loanSettings || { warningRatio: 130 }
+        loanSettings: parsed.loanSettings || { warningRatio: 130 },
+        radarSettings: parsed.radarSettings || { greenYield: 8.0, yellowYield: 6.0 }
       };
     }
   } catch(e) { console.warn(e); }
@@ -3423,6 +3569,8 @@ function loadState() {
     simTaxRate: 0,
     simDeductInterest: false,
     simExtraMonthlyWan: 3,
+    simExtraMode: 'pct',
+    simReinvestPct: 50,
     retireYears: 14,
     githubToken: '',
     githubRepo: 'shawn2026-oss/BeRich',
@@ -3438,7 +3586,8 @@ function loadState() {
     watchlist: ['0050', '台積電'],
     loans: JSON.parse(JSON.stringify(DEFAULT_LOANS)),
     collaterals: JSON.parse(JSON.stringify(DEFAULT_COLLATERALS)),
-    loanSettings: { warningRatio: 130 }
+    loanSettings: { warningRatio: 130 },
+    radarSettings: { greenYield: 8.0, yellowYield: 6.0 }
   };
 }
 
@@ -3954,6 +4103,8 @@ function getSimConfig() {
     taxRate: typeof state.simTaxRate === 'number' ? state.simTaxRate : 0,
     deductInterest: state.simDeductInterest === true,
     extraMonthlyWan: typeof state.simExtraMonthlyWan === 'number' ? state.simExtraMonthlyWan : 3,
+    extraMode: state.simExtraMode === 'fixed' ? 'fixed' : 'pct',
+    reinvestPct: typeof state.simReinvestPct === 'number' ? state.simReinvestPct : 50,
     retireYears: typeof state.retireYears === 'number' && state.retireYears > 0 ? state.retireYears : 14
   };
 }
@@ -3981,7 +4132,7 @@ function getSimDividend(etf) {
 
 function stepSimulationMonth(shares, monthInYear) {
   const etfs = ['0056', '00919', '00878'];
-  const { taxRate, deductInterest, extraMonthlyWan } = getSimConfig();
+  const { taxRate, deductInterest, extraMonthlyWan, extraMode, reinvestPct } = getSimConfig();
   const taxFactor = Math.max(0, 1 - taxRate / 100);
   const monthlyInterest = deductInterest ? getAnnualLoanInterest() / 12 : 0;
 
@@ -3992,13 +4143,14 @@ function stepSimulationMonth(shares, monthInYear) {
     if (px > 0 && p.dca > 0) shares[etf] += p.dca / px;
   });
 
-  // 2. 配息再投入（全額 100% 或 自訂每月額外加碼 X 萬元）+ 除息加碼
+  // 2. 配息再投入（100% 全額 / 股息比例 X% / 固定月加碼 X 萬元）+ 除息加碼
   const payingEtfs = etfs.filter(etf => state.pillars[etf].dividendMonths.includes(monthInYear));
-  if (state.reinvestDividend && payingEtfs.length > 0) {
+  const activePct = state.reinvestDividend ? 100 : (extraMode === 'pct' ? Math.max(0, Math.min(100, reinvestPct)) : 0);
+  if (activePct > 0 && payingEtfs.length > 0) {
     const netDivs = {};
     let totalNet = 0;
     payingEtfs.forEach(etf => {
-      const net = shares[etf] * getSimDividend(etf) * taxFactor;
+      const net = shares[etf] * getSimDividend(etf) * taxFactor * (activePct / 100);
       netDivs[etf] = net;
       totalNet += net;
     });
@@ -4008,7 +4160,7 @@ function stepSimulationMonth(shares, monthInYear) {
       const px = getSimPrice(etf);
       if (px > 0) shares[etf] += (netDivs[etf] * ratio) / px;
     });
-  } else if (!state.reinvestDividend && extraMonthlyWan > 0) {
+  } else if (!state.reinvestDividend && extraMode === 'fixed' && extraMonthlyWan > 0) {
     const extraCash = Math.max(0, extraMonthlyWan * 10000 - monthlyInterest);
     const targets = payingEtfs.length > 0 ? payingEtfs : etfs;
     const perEtf = extraCash / targets.length;
@@ -4229,11 +4381,26 @@ function updateSimulation() {
   const simYieldInp = document.getElementById('sim-yield-cap');
   const simTaxInp = document.getElementById('sim-tax-rate');
   const simIntChk = document.getElementById('sim-deduct-interest');
+  const simExtraModeSel = document.getElementById('sim-extra-mode');
+  const simReinvestPctInp = document.getElementById('sim-reinvest-pct');
+  const simReinvestPctUnit = document.getElementById('sim-reinvest-pct-unit');
   const simExtraInp = document.getElementById('sim-extra-wan');
+  const simExtraUnit = document.getElementById('sim-extra-wan-unit');
   if (simYieldInp && document.activeElement !== simYieldInp) simYieldInp.value = cfg.yieldCap;
   if (simTaxInp && document.activeElement !== simTaxInp) simTaxInp.value = cfg.taxRate;
   if (simIntChk) simIntChk.checked = cfg.deductInterest;
-  if (simExtraInp && document.activeElement !== simExtraInp) simExtraInp.value = cfg.extraMonthlyWan;
+  if (simExtraModeSel) simExtraModeSel.value = cfg.extraMode;
+  const isPctMode = cfg.extraMode === 'pct';
+  if (simReinvestPctInp) {
+    simReinvestPctInp.style.display = isPctMode ? '' : 'none';
+    if (document.activeElement !== simReinvestPctInp) simReinvestPctInp.value = cfg.reinvestPct;
+  }
+  if (simReinvestPctUnit) simReinvestPctUnit.style.display = isPctMode ? '' : 'none';
+  if (simExtraInp) {
+    simExtraInp.style.display = isPctMode ? 'none' : '';
+    if (document.activeElement !== simExtraInp) simExtraInp.value = cfg.extraMonthlyWan;
+  }
+  if (simExtraUnit) simExtraUnit.style.display = isPctMode ? 'none' : '';
 
   const rawMonthlyNow = (
     state.pillars['0056'].shares * state.pillars['0056'].dividend * 4 +
@@ -4247,11 +4414,18 @@ function updateSimulation() {
     if (cfg.taxRate > 0) extras.push(`再投入扣稅費 ${cfg.taxRate}%`);
     if (monthlyInterest > 0) extras.push(`扣質押月息 $${fmt(monthlyInterest)}`);
     const totalDca = (state.pillars['0056'].dca || 0) + (state.pillars['00919'].dca || 0) + (state.pillars['00878'].dca || 0);
-    const investDesc = state.reinvestDividend
-      ? `三本柱月 DCA $${fmt(totalDca)} ＋ 配息 100% 全額再投入`
-      : (cfg.extraMonthlyWan > 0
-          ? `三本柱月 DCA $${fmt(totalDca)} ＋ 每月額外加碼 ${cfg.extraMonthlyWan} 萬（合計月投 $${fmt(totalDca + cfg.extraMonthlyWan * 10000)}）`
-          : `僅三本柱月 DCA $${fmt(totalDca)}（無額外加碼）`);
+    let investDesc;
+    if (state.reinvestDividend) {
+      investDesc = `三本柱月 DCA $${fmt(totalDca)} ＋ 配息 100% 全額再投入`;
+    } else if (cfg.extraMode === 'pct') {
+      investDesc = cfg.reinvestPct > 0
+        ? `三本柱月 DCA $${fmt(totalDca)} ＋ 股息 ${cfg.reinvestPct}% 自動再投入（隨股息成長複利滾存）`
+        : `僅三本柱月 DCA $${fmt(totalDca)}（股息不再投入）`;
+    } else {
+      investDesc = cfg.extraMonthlyWan > 0
+        ? `三本柱月 DCA $${fmt(totalDca)} ＋ 每月額外固定加碼 ${cfg.extraMonthlyWan} 萬（合計月投 $${fmt(totalDca + cfg.extraMonthlyWan * 10000)}）`
+        : `僅三本柱月 DCA $${fmt(totalDca)}（無額外加碼）`;
+    }
     const extraStr = extras.length > 0 ? ` · ${extras.join(' · ')}` : '';
     noteEl.innerHTML = `試算假設：<strong>${yieldDesc}</strong>${extraStr} · ${investDesc}` +
       (cfg.yieldCap > 0 ? `<br>（註：上表依常態殖利率上限估算；若以目前最新一季高配息計算，現況年化月均為 $${fmt(rawMonthlyNow)}）` : '');
@@ -5592,6 +5766,7 @@ function renderLoans() {
   renderLoanCards();
   renderLoanCashflow();
   renderLoanStress();
+  if (typeof renderBuyVsRepayRadar === 'function') renderBuyVsRepayRadar();
 }
 
 function renderLoanSummary() {
@@ -6650,6 +6825,140 @@ function renderAnnualComparison() {
   }
 }
 
+// === 閒錢配置雷達（逢高減債 vs 逢低買股）===
+function getEtfTtmDiv(etf) {
+  const recs = (state.records || [])
+    .filter(r => r.etf === etf && typeof r.divPerShare === 'number' && r.divPerShare > 0)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (recs.length >= 4) {
+    const last4 = recs.slice(0, 4);
+    return {
+      annualDiv: last4.reduce((sum, r) => sum + r.divPerShare, 0),
+      source: '近4季實配'
+    };
+  }
+  const p = state.pillars && state.pillars[etf];
+  const q = p ? (p.dividend || 0) : 0;
+  return { annualDiv: q * 4, source: '季配×4估' };
+}
+
+function renderBuyVsRepayRadar() {
+  const el = document.getElementById('buy-vs-repay-radar');
+  if (!el) return;
+
+  const cfg = state.radarSettings || { greenYield: 8.0, yellowYield: 6.0 };
+  const greenY = parseFloat(cfg.greenYield) || 8.0;
+  const yellowY = parseFloat(cfg.yellowYield) || 6.0;
+
+  const loans = state.loans || [];
+  const totalLoan = loans.reduce((s, l) => s + (l.amount || 0), 0);
+  const totalAnnualInt = loans.reduce((s, l) => s + (l.amount || 0) * ((l.rate || 0) / 100), 0);
+  const avgLoanRate = totalLoan > 0 ? (totalAnnualInt / totalLoan * 100) : 0;
+  const monthlyInt = totalAnnualInt / 12;
+
+  const etfs = ['0056', '00919', '00878'];
+  const colors = { '0056': 'var(--p-0056)', '00919': 'var(--p-00919)', '00878': 'var(--p-00878)' };
+  let totalMv = 0;
+  let weightedYieldSum = 0;
+  let validCount = 0;
+  let simpleYieldSum = 0;
+
+  const items = etfs.map(etf => {
+    const p = (state.pillars && state.pillars[etf]) || { shares: 0, price: 0, dividend: 0 };
+    const px = (state.latestPrices && state.latestPrices[etf]) || p.price || 0;
+    const { annualDiv, source } = getEtfTtmDiv(etf);
+    const yld = px > 0 ? (annualDiv / px * 100) : 0;
+    const spread = yld - avgLoanRate;
+    const mv = (p.shares || 0) * px;
+    const yellowPx = annualDiv > 0 ? (annualDiv / (greenY / 100)) : 0;
+    const redPx = annualDiv > 0 ? (annualDiv / (yellowY / 100)) : 0;
+    if (mv > 0 && yld > 0) {
+      totalMv += mv;
+      weightedYieldSum += mv * yld;
+    }
+    if (yld > 0) {
+      simpleYieldSum += yld;
+      validCount++;
+    }
+    let sig = 'green';
+    let sigLabel = '🟢 買股';
+    if (yld < yellowY) { sig = 'red'; sigLabel = '🔴 偏貴'; }
+    else if (yld < greenY) { sig = 'yellow'; sigLabel = '🟡 各半'; }
+    return { etf, px, annualDiv, source, yld, spread, mv, yellowPx, redPx, sig, sigLabel };
+  });
+
+  const avgYield = totalMv > 0 ? (weightedYieldSum / totalMv) : (validCount > 0 ? simpleYieldSum / validCount : 0);
+  const avgSpread = avgYield - avgLoanRate;
+  const bestItem = [...items].sort((a, b) => b.yld - a.yld)[0];
+
+  let bannerClass = '';
+  let bannerTitle = '';
+  let bannerSub = '';
+  if (totalLoan <= 0) {
+    bannerClass = '';
+    bannerTitle = '🟢 目前無質押借款 · 閒錢安心存股';
+    bannerSub = bestItem && bestItem.yld > 0
+      ? `三本柱平均現價殖利率 ${avgYield.toFixed(2)}%，目前以 ${bestItem.etf}（${bestItem.yld.toFixed(2)}%）最划算。`
+      : '尚無持股或配息資料。';
+  } else if (avgYield >= greenY) {
+    bannerClass = '';
+    bannerTitle = '🟢 綠燈：逢低／合理價 → 全速買股';
+    bannerSub = `現價殖利率 ${avgYield.toFixed(2)}% ≥ ${greenY}% 門檻，扣掉 ${avgLoanRate.toFixed(2)}% 質押息仍有 +${avgSpread.toFixed(2)}% 利差。本月單筆加碼優先看 <strong>${bestItem.etf}</strong>（${bestItem.yld.toFixed(2)}%）。`;
+  } else if (avgYield >= yellowY) {
+    bannerClass = 'signal-yellow';
+    bannerTitle = '🟡 黃燈：股價偏高 → 閒錢各半（50% 買股 ＋ 50% 還質押）';
+    bannerSub = `現價殖利率落在 ${yellowY}%～${greenY}% 之間，扣息利差收斂至 +${avgSpread.toFixed(2)}%。定期定額照扣，多餘單筆閒錢建議一半存起來還 ${avgLoanRate.toFixed(2)}% 質押！`;
+  } else {
+    bannerClass = 'signal-red';
+    bannerTitle = '🔴 紅燈：股價過熱 → 逢高減債（優先還質押）';
+    bannerSub = `現價殖利率低於 ${yellowY}%，扣掉 ${avgLoanRate.toFixed(2)}% 利息與稅負後幾乎無肉吃。本月單筆閒錢直接轉去還質押本金，鎖定零風險免稅 ${avgLoanRate.toFixed(2)}%！`;
+  }
+
+  const nextDue = totalLoan > 0 ? computeNextLoanDue(loans) : null;
+  let footerHtml = '';
+  if (totalLoan > 0 && nextDue) {
+    const days = Math.ceil((nextDue.dueDate - new Date()) / 86400000);
+    const dueStr = nextDue.dueDate.toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+    const estSemiInt = nextDue.amount * ((nextDue.loan.rate || avgLoanRate) / 100) * 180 / 365;
+    const isUrgent = days <= 30;
+    footerHtml = `
+      <div class="radar-footer ${isUrgent ? 'urgent' : ''}">
+        <div>⏰ <strong>加碼前先預留繳息：</strong>每月先留 <strong style="color:var(--text);">$${fmt(monthlyInt)}</strong>（年息 $${fmt(totalAnnualInt)}）</div>
+        <div>📅 <strong>最近到期：</strong>${dueStr}（${isUrgent ? `<strong style="color:var(--danger);">剩 ${days} 天！</strong>` : `剩 ${days} 天`} · $${fmt(nextDue.amount)} · 估結息 ~$${fmt(estSemiInt)}）</div>
+      </div>
+    `;
+  }
+
+  el.innerHTML = `
+    <div class="radar-banner ${bannerClass}">
+      <div style="flex: 1; min-width: 220px;">
+        <div class="radar-signal-title">${bannerTitle}</div>
+        <div class="radar-signal-sub">${bannerSub}</div>
+      </div>
+      <div class="radar-spread-box">
+        <div class="radar-spread-val" style="color:${avgYield < yellowY ? 'var(--danger)' : avgYield < greenY ? 'var(--warning)' : 'var(--success)'};">${avgSpread >= 0 ? '+' : ''}${avgSpread.toFixed(2)}%</div>
+        <div class="radar-spread-meta">平均殖利率 ${avgYield.toFixed(2)}% − 借款 ${avgLoanRate.toFixed(2)}%</div>
+      </div>
+    </div>
+    <div class="radar-grid">
+      ${items.map(it => `
+        <div class="radar-item ${bestItem && it.etf === bestItem.etf && it.yld >= greenY ? 'best-pick' : ''}">
+          <div class="radar-item-head">
+            <span class="radar-etf-tag" style="color:${colors[it.etf]};">${it.etf}${bestItem && it.etf === bestItem.etf && it.yld >= greenY ? ' ★最划算' : ''}</span>
+            <span class="radar-badge ${it.sig}">${it.sigLabel}</span>
+          </div>
+          <div class="radar-yield-num">${it.yld.toFixed(2)}% <span style="font-size:12px; font-weight:500; color:var(--text-muted);">(${it.spread >= 0 ? '+' : ''}${it.spread.toFixed(2)}%利差)</span></div>
+          <div class="radar-item-meta">
+            現價 $${it.px.toFixed(2)} · ${it.source} $${it.annualDiv.toFixed(2)}<br>
+            黃燈價 &gt;$${it.yellowPx.toFixed(1)} · 紅燈減債 &gt;$${it.redPx.toFixed(1)}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    ${footerHtml}
+  `;
+}
+
 // === Master update ===
 function updateAll() {
   const monthly = updateDashboard();
@@ -6657,6 +6966,7 @@ function updateAll() {
   updateSimulation();
   renderWatchlist();
   renderLoans();
+  renderBuyVsRepayRadar();
   // 動態渲染後同步時間顯示
   if (typeof syncPriceTimeDisplays === 'function') syncPriceTimeDisplays();
 }
@@ -6736,11 +7046,11 @@ function init() {
       updateAll();
     });
   }
-  const simExtraEl = document.getElementById('sim-extra-wan');
-  if (simExtraEl) {
-    simExtraEl.value = simCfgInit.extraMonthlyWan;
-    simExtraEl.addEventListener('input', e => {
-      state.simExtraMonthlyWan = Math.max(0, parseFloat(e.target.value) || 0);
+  const simExtraModeEl = document.getElementById('sim-extra-mode');
+  if (simExtraModeEl) {
+    simExtraModeEl.value = simCfgInit.extraMode;
+    simExtraModeEl.addEventListener('change', e => {
+      state.simExtraMode = e.target.value === 'fixed' ? 'fixed' : 'pct';
       if (state.reinvestDividend) {
         state.reinvestDividend = false;
         const rEl = document.getElementById('reinvest-dividend');
@@ -6748,6 +7058,53 @@ function init() {
       }
       saveState();
       updateAll();
+    });
+  }
+  const simReinvestPctEl = document.getElementById('sim-reinvest-pct');
+  if (simReinvestPctEl) {
+    simReinvestPctEl.value = simCfgInit.reinvestPct;
+    simReinvestPctEl.addEventListener('input', e => {
+      state.simReinvestPct = Math.max(0, Math.min(100, parseFloat(e.target.value) || 0));
+      state.simExtraMode = 'pct';
+      if (state.reinvestDividend) {
+        state.reinvestDividend = false;
+        const rEl = document.getElementById('reinvest-dividend');
+        if (rEl) rEl.checked = false;
+      }
+      saveState();
+      updateAll();
+    });
+  }
+  const simExtraEl = document.getElementById('sim-extra-wan');
+  if (simExtraEl) {
+    simExtraEl.value = simCfgInit.extraMonthlyWan;
+    simExtraEl.addEventListener('input', e => {
+      state.simExtraMonthlyWan = Math.max(0, parseFloat(e.target.value) || 0);
+      state.simExtraMode = 'fixed';
+      if (state.reinvestDividend) {
+        state.reinvestDividend = false;
+        const rEl = document.getElementById('reinvest-dividend');
+        if (rEl) rEl.checked = false;
+      }
+      saveState();
+      updateAll();
+    });
+  }
+  const editRadarBtn = document.getElementById('edit-radar-settings');
+  if (editRadarBtn) {
+    editRadarBtn.addEventListener('click', () => {
+      const cfg = state.radarSettings || { greenYield: 8.0, yellowYield: 6.0 };
+      const gStr = prompt('🟢 綠燈「全速買股」最低現價殖利率（%）？\n（預設 8.0%，代表扣 4% 息利差 ≥ +4%）', String(cfg.greenYield));
+      if (gStr === null) return;
+      const g = parseFloat(gStr);
+      if (!g || g <= 0) { alert('數值無效'); return; }
+      const yStr = prompt('🔴 紅燈「逢高減債」觸發線（現價殖利率低於幾 % 時轉去還質押）？\n（預設 6.0%，須小於綠燈門檻）', String(cfg.yellowYield));
+      if (yStr === null) return;
+      const y = parseFloat(yStr);
+      if (!y || y <= 0 || y >= g) { alert('紅燈門檻必須大於 0 且小於綠燈門檻'); return; }
+      state.radarSettings = { greenYield: g, yellowYield: y };
+      saveState();
+      renderBuyVsRepayRadar();
     });
   }
   const simPresets = {

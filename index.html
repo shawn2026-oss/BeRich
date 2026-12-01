@@ -4038,9 +4038,24 @@ function updateGoals(monthly) {
       const dcaMonths = computeDCATime(g.target);
       const totalDCA = state.pillars['0056'].dca + state.pillars['00919'].dca + state.pillars['00878'].dca;
       const simCfgGoal = getSimConfig();
-      const reinvestNote = state.reinvestDividend
-        ? '含配息100%全額再投入'
-        : (simCfgGoal.extraMonthlyWan > 0 ? `＋每月額外加碼 ${simCfgGoal.extraMonthlyWan} 萬` : '不含額外加碼');
+      let reinvestNote;
+      if (state.reinvestDividend) {
+        reinvestNote = '含配息 100% 全額再投入';
+      } else if (simCfgGoal.extraMode === 'pct') {
+        if (simCfgGoal.reinvestPct > 0) {
+          const curSimMonthlyDiv = (
+            state.pillars['0056'].shares * getSimDividend('0056') * 4 +
+            state.pillars['00919'].shares * getSimDividend('00919') * 4 +
+            state.pillars['00878'].shares * getSimDividend('00878') * 4
+          ) / 12;
+          const estReinvestMo = curSimMonthlyDiv * (simCfgGoal.reinvestPct / 100);
+          reinvestNote = `＋股息 ${simCfgGoal.reinvestPct}% 再投入，目前月均約 $${fmt(estReinvestMo)}`;
+        } else {
+          reinvestNote = '股息不再投入';
+        }
+      } else {
+        reinvestNote = simCfgGoal.extraMonthlyWan > 0 ? `＋每月額外加碼 ${simCfgGoal.extraMonthlyWan} 萬` : '不含額外加碼';
+      }
       let dcaText = '';
       if (dcaMonths < 0) {
         dcaText = `<div class="dca-estimate dca-warn">每月 DCA $${fmt(totalDCA)}（${reinvestNote}），30 年內無法達標。考慮增加 DCA 或開啟配息再投入。</div>`;

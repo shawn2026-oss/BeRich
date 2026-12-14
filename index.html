@@ -2970,6 +2970,15 @@ details.collapsible summary {
               <button class="btn" id="jsonbin-push-btn" style="font-size: 11px;" title="手動觸發立即上傳到雲端">☁ 手動上傳</button>
               <button class="btn" id="jsonbin-pull-btn" style="font-size: 11px;" title="手動從雲端拉最新覆蓋本機">⬇ 手動下載</button>
             </div>
+            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);">
+              <label style="font-size: 11px; color: var(--text-muted); display:block; margin-bottom:3px;">🤖 AI 唯讀摘要連結（給各 AI 讀，自動隨同步更新，不含金鑰）</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="ai-summary-jsonbin-url" readonly placeholder="按右邊按鈕建立一次，之後自動更新" style="flex:1; min-width:220px; background: white; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: 'JetBrains Mono', monospace; font-size: 11px;">
+                <button class="btn" id="ai-summary-create-btn" style="font-size: 11px;">建立 AI 摘要連結</button>
+                <button class="btn" id="ai-summary-jsonbin-copy-btn" style="font-size: 11px;">複製</button>
+              </div>
+              <div style="font-size: 11px; color: var(--text-dim); line-height: 1.6; margin-top: 6px;">摘要只含持股、配息紀錄與質押彙總；拿到連結的人看得到摘要，不要公開貼。</div>
+            </div>
             <div style="font-size: 11px; color: var(--text-dim); line-height: 1.6; margin-top: 4px;">
               ⚠️ 不要兩台同時操作（後上傳的會蓋掉先上傳的）
             </div>
@@ -3552,6 +3561,7 @@ function loadState() {
         jsonbinId: parsed.jsonbinId || '',
         jsonbinKey: parsed.jsonbinKey || '',
         jsonbinAutoSync: parsed.jsonbinAutoSync !== false,
+        aiSummaryBinId: parsed.aiSummaryBinId || '',
         lastJsonbinSync: parsed.lastJsonbinSync || null,
         lastModified: parsed.lastModified || null,
         watchlist: parsed.watchlist || ['0050', '台積電'],
@@ -3589,6 +3599,7 @@ function loadState() {
     jsonbinId: '',
     jsonbinKey: '',
     jsonbinAutoSync: true,
+    aiSummaryBinId: '',
     lastJsonbinSync: null,
     lastModified: null,
     watchlist: ['0050', '台積電'],
@@ -5258,6 +5269,37 @@ function aiSummaryRawUrl() {
 function renderAiSummaryUrl() {
   const el = document.getElementById('ai-summary-url');
   if (el) el.value = aiSummaryRawUrl();
+  const el2 = document.getElementById('ai-summary-jsonbin-url');
+  if (el2) el2.value = state.aiSummaryBinId ? `https://api.jsonbin.io/v3/b/${state.aiSummaryBinId}/latest` : '';
+}
+// 發布 AI 摘要到公開唯讀 bin（用既有 Master Key 寫入，AI 讀取不需金鑰）
+async function publishAiSummaryToJsonbin() {
+  if (!state.aiSummaryBinId || !state.jsonbinKey) return false;
+  try {
+    const res = await fetch(`https://api.jsonbin.io/v3/b/${state.aiSummaryBinId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Key': state.jsonbinKey, 'X-Bin-Versioning': 'false' },
+      body: JSON.stringify(buildAiSummary())
+    });
+    return res.ok;
+  } catch(e) { console.warn('AI summary publish fail', e); return false; }
+}
+async function createAiSummaryBin() {
+  if (!state.jsonbinKey) { alert('請先設定 JSONbin Master Key'); return; }
+  if (state.aiSummaryBinId) { await publishAiSummaryToJsonbin(); renderAiSummaryUrl(); showToast('✓ AI 摘要已更新'); return; }
+  try {
+    const res = await fetch('https://api.jsonbin.io/v3/b', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Key': state.jsonbinKey, 'X-Bin-Private': 'false', 'X-Bin-Name': 'berich-ai-summary' },
+      body: JSON.stringify(buildAiSummary())
+    });
+    if (!res.ok) { alert('建立失敗 HTTP ' + res.status); return; }
+    const data = await res.json();
+    state.aiSummaryBinId = data.metadata && data.metadata.id;
+    saveWithoutTouch(saveState);
+    renderAiSummaryUrl();
+    showToast('✓ AI 唯讀摘要連結已建立');
+  } catch(e) { alert('建立錯誤：' + e.message); }
 }
 
 // === GitHub Gist 雲端同步 ===
@@ -5459,6 +5501,7 @@ function setJsonbinStatus(text, color) {
 // source: 'jsonbin' 或 'gist'，決定要更新哪個同步時間欄位
 function applyRemoteState(remoteData, source) {
   const localJsonbinId = state.jsonbinId;
+  const localAiSummaryBinId = state.aiSummaryBinId;
   const localJsonbinKey = state.jsonbinKey;
   const localGistId = state.gistId;
   const localProxy = state.customProxy;
@@ -5468,6 +5511,7 @@ function applyRemoteState(remoteData, source) {
 
   state = remoteData;
   if (!state.jsonbinId) state.jsonbinId = localJsonbinId;
+  if (!state.aiSummaryBinId) state.aiSummaryBinId = localAiSummaryBinId;
   if (!state.jsonbinKey) state.jsonbinKey = localJsonbinKey;
   if (!state.gistId) state.gistId = localGistId;
   if (!state.customProxy && localProxy) state.customProxy = localProxy;
@@ -5598,6 +5642,7 @@ async function pushToJsonbin(showAlert = false) {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){}
       const tStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
       setJsonbinStatus(`☁ 已同步 ${tStr}`, 'var(--success)');
+      publishAiSummaryToJsonbin();
       if (showAlert) alert('✓ 已上傳到 JSONbin');
       _jsonbinSyncInProgress = false;
       return true;
@@ -7894,6 +7939,16 @@ function openQuickAllDialog() {
     if (confirm('從雲端下載會「覆蓋」本地所有資料。\n如果本地有未上傳的修改會被蓋掉。\n\n確定？')) {
       pullFromJsonbin(true);
     }
+  });
+  renderAiSummaryUrl();
+  const aiCreateBtn = document.getElementById('ai-summary-create-btn');
+  if (aiCreateBtn) aiCreateBtn.addEventListener('click', createAiSummaryBin);
+  const aiJbCopyBtn = document.getElementById('ai-summary-jsonbin-copy-btn');
+  if (aiJbCopyBtn) aiJbCopyBtn.addEventListener('click', async () => {
+    if (!state.aiSummaryBinId) { alert('先按「建立 AI 摘要連結」'); return; }
+    const url = `https://api.jsonbin.io/v3/b/${state.aiSummaryBinId}/latest`;
+    try { await navigator.clipboard.writeText(url); showToast('✓ AI 唯讀摘要連結已複製'); }
+    catch(e) { const el = document.getElementById('ai-summary-jsonbin-url'); if (el) { el.select(); document.execCommand('copy'); } }
   });
   // 顯示上次同步時間
   if (state.lastJsonbinSync) {

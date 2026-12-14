@@ -3349,6 +3349,14 @@ details.collapsible summary {
                 <button class="btn" id="gist-pull-btn" style="font-size: 11px;">⬇ 從雲端下載</button>
                 <span data-sync-status style="font-size:11px; font-family: 'JetBrains Mono', monospace; color: var(--text-muted); align-self: center; margin-left: auto;"></span>
               </div>
+              <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);">
+                <label style="font-size: 11px; color: var(--text-muted); display:block; margin-bottom:3px;">🤖 AI 唯讀摘要連結（給各 AI 讀，自動隨同步更新，不含金鑰）</label>
+                <div style="display:flex; gap:8px;">
+                  <input type="text" id="ai-summary-url" readonly placeholder="先填 Gist ID 並上傳一次" style="flex:1; background: white; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: 'JetBrains Mono', monospace; font-size: 11px;">
+                  <button class="btn" id="ai-summary-copy-btn" style="font-size: 11px;">複製</button>
+                </div>
+                <div style="font-size: 11px; color: var(--text-dim); line-height: 1.6; margin-top: 6px;">摘要只含持股、配息紀錄與質押彙總；拿到連結的人看得到摘要，不要公開貼。</div>
+              </div>
               <div style="font-size: 11px; color: var(--text-dim); line-height: 1.6; margin-top: 6px;">
                 💡 <strong style="color:var(--text);">使用流程：</strong>① Mac 上設好資料 → ☁ 立即上傳 ② Windows 打開 → ⬇ 從雲端下載 → 之後改的會自動同步<br>
                 ⚠️ <strong style="color:var(--warning);">注意：</strong>下載會覆蓋本地資料。若兩邊都改過，請先在「最新」那邊上傳，再到另一邊下載。
@@ -5215,6 +5223,43 @@ function renderWatchlist() {
 
 // === 質押系統（巢狀結構：借款內含擔保品）===
 
+// === AI 唯讀摘要（隨 Gist 同步自動發布，不含任何金鑰/Token） ===
+function buildAiSummary() {
+  const records = [...(state.records || [])]
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    .map(r => ({ date: r.date, etf: r.etf, shares: r.shares, divPerShare: r.divPerShare, amount: Math.round((r.shares || 0) * (r.divPerShare || 0)) }));
+  const monthly = {};
+  records.forEach(r => { const m = String(r.date).substring(0, 7); monthly[m] = (monthly[m] || 0) + r.amount; });
+  const pillars = {};
+  Object.entries(state.pillars || {}).forEach(([etf, d]) => {
+    pillars[etf] = { shares: d.shares, price: d.price, dividendPerShare: d.dividend, dividendMonths: d.dividendMonths, dcaMonthly: d.dca, myCost: d.myCost };
+  });
+  const loans = (state.loans || []).map(l => ({
+    borrowDate: l.borrowDate, dueDate: l.dueDate || null, amount: l.amount, rate: l.rate,
+    collaterals: (l.collaterals || []).map(c => ({ etf: c.etf, shares: c.shares }))
+  }));
+  return {
+    version: 1,
+    generatedAt: new Date().toISOString(),
+    note: 'BeRich AI read-only summary. 三本柱 0056/00878/00919 staggered quarterly dividends = natural monthly income. Amounts in TWD.',
+    pillars,
+    dividendRecords: records,
+    dividendMonthlyTotals: monthly,
+    loans,
+    loanTotal: loans.reduce((sum, l) => sum + (l.amount || 0), 0),
+    goalsMonthlyWan: state.goals || null
+  };
+}
+function aiSummaryRawUrl() {
+  if (!state.gistId) return '';
+  const owner = String(state.githubRepo || 'shawn2026-oss/BeRich').split('/')[0] || 'shawn2026-oss';
+  return `https://gist.githubusercontent.com/${owner}/${state.gistId}/raw/berich-ai-summary.json`;
+}
+function renderAiSummaryUrl() {
+  const el = document.getElementById('ai-summary-url');
+  if (el) el.value = aiSummaryRawUrl();
+}
+
 // === GitHub Gist 雲端同步 ===
 let _gistSyncInProgress = false;
 let _gistDebounceTimer = null;
@@ -5281,6 +5326,9 @@ async function pushToGist(showAlert = false) {
       files: {
         'berich-data.json': {
           content: JSON.stringify(state, null, 2)
+        },
+        'berich-ai-summary.json': {
+          content: JSON.stringify(buildAiSummary(), null, 2)
         }
       }
     };
@@ -7775,6 +7823,15 @@ function openQuickAllDialog() {
     gistInput.addEventListener('change', e => {
       state.gistId = e.target.value.trim();
       saveWithoutTouch(saveState);
+      renderAiSummaryUrl();
+    });
+    renderAiSummaryUrl();
+    const aiCopyBtn = document.getElementById('ai-summary-copy-btn');
+    if (aiCopyBtn) aiCopyBtn.addEventListener('click', async () => {
+      const url = aiSummaryRawUrl();
+      if (!url) { alert('先填 Gist ID 並上傳一次'); return; }
+      try { await navigator.clipboard.writeText(url); showToast('✓ AI 唯讀摘要連結已複製'); }
+      catch(e) { const el = document.getElementById('ai-summary-url'); if (el) { el.select(); document.execCommand('copy'); } }
     });
   }
   if (autoToggle) {

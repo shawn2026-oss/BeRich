@@ -3444,7 +3444,7 @@ details.collapsible summary {
           <option value="pct">股息再投入</option>
           <option value="fixed">固定月加碼</option>
         </select>
-        <input type="number" id="sim-reinvest-pct" value="50" min="0" max="100" step="5" title="每季領到的股息再投入比例（0%～100%，會隨股息成長自動複利放大）">
+        <input type="number" id="sim-reinvest-pct" value="25" min="0" max="100" step="5" title="每季領到的股息再投入比例（0%～100%，會隨股息成長自動複利放大）">
         <span id="sim-reinvest-pct-unit">%</span>
         <input type="number" id="sim-extra-wan" value="3" min="0" max="50" step="0.5" style="display:none;" title="定期定額外，每月固定額外加碼金額（以萬為單位，可填 0）">
         <span id="sim-extra-wan-unit" style="display:none;">萬</span>
@@ -3545,12 +3545,12 @@ function loadState() {
         annualBonus: parsed.annualBonus || 0,
         customProxy: parsed.customProxy || '',
         reinvestDividend: parsed.reinvestDividend === true,
-        simYieldCap: typeof parsed.simYieldCap === 'number' ? parsed.simYieldCap : 9,
+        simYieldCap: typeof parsed.simYieldCap === 'number' ? parsed.simYieldCap : 12,
         simTaxRate: typeof parsed.simTaxRate === 'number' ? parsed.simTaxRate : 0,
         simDeductInterest: parsed.simDeductInterest === true,
         simExtraMonthlyWan: typeof parsed.simExtraMonthlyWan === 'number' ? parsed.simExtraMonthlyWan : 3,
         simExtraMode: parsed.simExtraMode === 'fixed' ? 'fixed' : 'pct',
-        simReinvestPct: typeof parsed.simReinvestPct === 'number' ? parsed.simReinvestPct : 50,
+        simReinvestPct: typeof parsed.simReinvestPct === 'number' ? parsed.simReinvestPct : 25,
         retireYears: typeof parsed.retireYears === 'number' ? parsed.retireYears : 14,
         githubToken: parsed.githubToken || '',
         githubRepo: parsed.githubRepo || 'shawn2026-oss/BeRich',
@@ -3583,12 +3583,12 @@ function loadState() {
     annualBonus: 0,
     customProxy: '',
     reinvestDividend: false,
-    simYieldCap: 9,
+    simYieldCap: 12,
     simTaxRate: 0,
     simDeductInterest: false,
     simExtraMonthlyWan: 3,
     simExtraMode: 'pct',
-    simReinvestPct: 50,
+    simReinvestPct: 25,
     retireYears: 14,
     githubToken: '',
     githubRepo: 'shawn2026-oss/BeRich',
@@ -4133,12 +4133,12 @@ function updateGoals(monthly) {
 // === 試算輔助：務實參數（殖利率上限、稅費緩衝、質押月息）===
 function getSimConfig() {
   return {
-    yieldCap: typeof state.simYieldCap === 'number' ? state.simYieldCap : 9,
+    yieldCap: typeof state.simYieldCap === 'number' ? state.simYieldCap : 12,
     taxRate: typeof state.simTaxRate === 'number' ? state.simTaxRate : 0,
     deductInterest: state.simDeductInterest === true,
     extraMonthlyWan: typeof state.simExtraMonthlyWan === 'number' ? state.simExtraMonthlyWan : 3,
     extraMode: state.simExtraMode === 'fixed' ? 'fixed' : 'pct',
-    reinvestPct: typeof state.simReinvestPct === 'number' ? state.simReinvestPct : 50,
+    reinvestPct: typeof state.simReinvestPct === 'number' ? state.simReinvestPct : 25,
     retireYears: typeof state.retireYears === 'number' && state.retireYears > 0 ? state.retireYears : 14
   };
 }

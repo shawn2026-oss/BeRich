@@ -4166,6 +4166,17 @@ function getSimDividend(etf, useFactor = true) {
   return (p && p.dividend > 0) ? p.dividend * factor : 0;
 }
 
+function getLastThreeMonthsAvgDividend() {
+  // 最近三個月實際領息平均：三支輪流季配，取最新三筆配息紀錄金額平均，
+  // 新的一筆進來就自動往前滾（例如一月領到後變 11/12/1 三個月平均）。
+  const recs = (state.records || [])
+    .filter(r => ['0056', '00919', '00878'].includes(r.etf) && typeof r.divPerShare === 'number' && r.divPerShare > 0 && (r.shares || 0) > 0)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+    .slice(0, 3);
+  if (recs.length === 0) return 0;
+  return recs.reduce((sum, r) => sum + r.shares * r.divPerShare, 0) / recs.length;
+}
+
 function stepSimulationMonth(shares, monthInYear) {
   const etfs = ['0056', '00919', '00878'];
   const { taxRate, deductInterest, extraMonthlyWan, extraMode, reinvestPct } = getSimConfig();
@@ -4496,11 +4507,13 @@ function updateSimulation() {
     if (idx >= sim.history.length) break;
     const s = sim.history[idx].shares;
     // s[etf] 是股數；月配息 = (股數 × 試算每股配息 × 4 季) / 12 個月
-    const monthly = (
-      s['0056'] * getSimDividend('0056', y > 0) * 4 +
-      s['00919'] * getSimDividend('00919', y > 0) * 4 +
-      s['00878'] * getSimDividend('00878', y > 0) * 4
-    ) / 12;
+    const monthly = y === 0
+      ? getLastThreeMonthsAvgDividend()
+      : (
+        s['0056'] * getSimDividend('0056') * 4 +
+        s['00919'] * getSimDividend('00919') * 4 +
+        s['00878'] * getSimDividend('00878') * 4
+      ) / 12;
     const netMonthly = Math.max(0, monthly - monthlyInterest);
     const tr = document.createElement('tr');
     if (sim.reachedA >= 0 && y === Math.ceil(sim.reachedA / 12)) tr.classList.add('milestone-a');

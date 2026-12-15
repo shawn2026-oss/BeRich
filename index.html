@@ -4155,15 +4155,14 @@ function getSimPrice(etf) {
 }
 
 function getSimDividend(etf) {
+  // 近三個月實際配息：三支輪流季配，最近三個月各有一支除息，
+  // 取每支最新一季實際每股配息當推演基準，不用殖利率封頂。
+  const recs = (state.records || [])
+    .filter(r => r.etf === etf && typeof r.divPerShare === 'number' && r.divPerShare > 0)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (recs.length > 0) return recs[0].divPerShare;
   const p = state.pillars[etf];
-  if (!p || !(p.dividend > 0)) return 0;
-  const { yieldCap } = getSimConfig();
-  const px = getSimPrice(etf);
-  if (yieldCap > 0 && px > 0) {
-    const maxQuarterly = px * (yieldCap / 100) / 4;
-    return Math.min(p.dividend, maxQuarterly);
-  }
-  return p.dividend;
+  return (p && p.dividend > 0) ? p.dividend : 0;
 }
 
 function stepSimulationMonth(shares, monthInYear) {
@@ -4445,7 +4444,7 @@ function updateSimulation() {
   ) / 12;
   const noteEl = document.getElementById('sim-assumptions-note');
   if (noteEl) {
-    const yieldDesc = cfg.yieldCap > 0 ? `年化殖利率上限 ${cfg.yieldCap}%` : '照本季最新配息（不設上限）';
+    const yieldDesc = '近三個月實際配息（每支最新一季）';
     const extras = [];
     if (cfg.taxRate > 0) extras.push(`再投入扣稅費 ${cfg.taxRate}%`);
     if (monthlyInterest > 0) extras.push(`扣質押月息 $${fmt(monthlyInterest)}`);
@@ -4464,7 +4463,7 @@ function updateSimulation() {
     }
     const extraStr = extras.length > 0 ? ` · ${extras.join(' · ')}` : '';
     noteEl.innerHTML = `試算假設：<strong>${yieldDesc}</strong>${extraStr} · ${investDesc}` +
-      (cfg.yieldCap > 0 ? `<br>（註：上表依常態殖利率上限估算；若以目前最新一季高配息計算，現況年化月均為 $${fmt(rawMonthlyNow)}）` : '');
+      `<br>（註：以最近三個月各支最新一季實際配息推演，配息縮水時基準會跟著降）`;
   }
 
   // Progress table（固定顯示至退休後一年，切換情境行數一致不亂跳）

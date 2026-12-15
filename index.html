@@ -4170,7 +4170,7 @@ function getLastThreeMonthsAvgDividend() {
   // 最近三個月實際領息平均：三支輪流季配，取最新三筆配息紀錄金額平均，
   // 新的一筆進來就自動往前滾（例如一月領到後變 11/12/1 三個月平均）。
   const recs = (state.records || [])
-    .filter(r => ['0056', '00919', '00878'].includes(r.etf) && typeof r.divPerShare === 'number' && r.divPerShare > 0 && (r.shares || 0) > 0)
+    .filter(r => ['0056', '00919', '00878'].includes(r.etf) && typeof r.divPerShare === 'number' && r.divPerShare > 0 && (r.shares || 0) > 0 && (r.date || '') <= new Date().toISOString().slice(0, 10))
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
     .slice(0, 3);
   if (recs.length === 0) return 0;

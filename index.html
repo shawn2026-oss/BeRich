@@ -3545,12 +3545,13 @@ function loadState() {
         annualBonus: parsed.annualBonus || 0,
         customProxy: parsed.customProxy || '',
         reinvestDividend: parsed.reinvestDividend === true,
-        simYieldCap: typeof parsed.simYieldCap === 'number' ? parsed.simYieldCap : 12,
+        simYieldCap: (parsed.simDefaultsVersion >= 1 && typeof parsed.simYieldCap === 'number') ? parsed.simYieldCap : 12,
         simTaxRate: typeof parsed.simTaxRate === 'number' ? parsed.simTaxRate : 0,
         simDeductInterest: parsed.simDeductInterest === true,
         simExtraMonthlyWan: typeof parsed.simExtraMonthlyWan === 'number' ? parsed.simExtraMonthlyWan : 3,
         simExtraMode: parsed.simExtraMode === 'fixed' ? 'fixed' : 'pct',
-        simReinvestPct: typeof parsed.simReinvestPct === 'number' ? parsed.simReinvestPct : 25,
+        simReinvestPct: (parsed.simDefaultsVersion >= 1 && typeof parsed.simReinvestPct === 'number') ? parsed.simReinvestPct : 25,
+        simDefaultsVersion: 1,
         retireYears: typeof parsed.retireYears === 'number' ? parsed.retireYears : 14,
         githubToken: parsed.githubToken || '',
         githubRepo: parsed.githubRepo || 'shawn2026-oss/BeRich',
@@ -3589,6 +3590,7 @@ function loadState() {
     simExtraMonthlyWan: 3,
     simExtraMode: 'pct',
     simReinvestPct: 25,
+    simDefaultsVersion: 1,
     retireYears: 14,
     githubToken: '',
     githubRepo: 'shawn2026-oss/BeRich',
@@ -5510,6 +5512,7 @@ function applyRemoteState(remoteData, source) {
   const localPriceUpdatedAt = state.priceUpdatedAt;
 
   state = remoteData;
+  if (!(state.simDefaultsVersion >= 1)) { state.simYieldCap = 12; state.simReinvestPct = 25; state.simDefaultsVersion = 1; }
   if (!state.jsonbinId) state.jsonbinId = localJsonbinId;
   if (!state.aiSummaryBinId) state.aiSummaryBinId = localAiSummaryBinId;
   if (!state.jsonbinKey) state.jsonbinKey = localJsonbinKey;

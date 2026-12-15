@@ -4064,9 +4064,9 @@ function updateGoals(monthly) {
       } else if (simCfgGoal.extraMode === 'pct') {
         if (simCfgGoal.reinvestPct > 0) {
           const curSimMonthlyDiv = (
-            state.pillars['0056'].shares * getSimDividend('0056') * 4 +
-            state.pillars['00919'].shares * getSimDividend('00919') * 4 +
-            state.pillars['00878'].shares * getSimDividend('00878') * 4
+            state.pillars['0056'].shares * getSimDividend('0056', false) * 4 +
+            state.pillars['00919'].shares * getSimDividend('00919', false) * 4 +
+            state.pillars['00878'].shares * getSimDividend('00878', false) * 4
           ) / 12;
           const estReinvestMo = curSimMonthlyDiv * (simCfgGoal.reinvestPct / 100);
           reinvestNote = `＋股息 ${simCfgGoal.reinvestPct}% 再投入，目前月均約 $${fmt(estReinvestMo)}`;
@@ -4153,14 +4153,14 @@ function getSimPrice(etf) {
   return (state.latestPrices && state.latestPrices[etf]) || (p && p.price) || 0;
 }
 
-function getSimDividend(etf) {
+function getSimDividend(etf, useFactor = true) {
   // 近三個月實際配息：三支輪流季配，最近三個月各有一支除息，
   // 取每支最新一季實際每股配息當推演基準，不用殖利率封頂。
   const recs = (state.records || [])
     .filter(r => r.etf === etf && typeof r.divPerShare === 'number' && r.divPerShare > 0)
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const { yieldCap } = getSimConfig();
-  const factor = yieldCap === 7 ? 0.7 : (yieldCap === 9 ? 0.85 : 1);
+  const factor = !useFactor ? 1 : (yieldCap === 7 ? 0.7 : (yieldCap === 9 ? 0.85 : 1));
   if (recs.length > 0) return recs[0].divPerShare * factor;
   const p = state.pillars[etf];
   return (p && p.dividend > 0) ? p.dividend * factor : 0;
@@ -4497,9 +4497,9 @@ function updateSimulation() {
     const s = sim.history[idx].shares;
     // s[etf] 是股數；月配息 = (股數 × 試算每股配息 × 4 季) / 12 個月
     const monthly = (
-      s['0056'] * getSimDividend('0056') * 4 +
-      s['00919'] * getSimDividend('00919') * 4 +
-      s['00878'] * getSimDividend('00878') * 4
+      s['0056'] * getSimDividend('0056', y > 0) * 4 +
+      s['00919'] * getSimDividend('00919', y > 0) * 4 +
+      s['00878'] * getSimDividend('00878', y > 0) * 4
     ) / 12;
     const netMonthly = Math.max(0, monthly - monthlyInterest);
     const tr = document.createElement('tr');

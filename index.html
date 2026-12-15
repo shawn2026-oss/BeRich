@@ -3435,10 +3435,9 @@ details.collapsible summary {
   <section class="section">
     <div class="section-title">逐年推進表（基於試算參數）</div>
     <div class="sim-presets-bar" id="sim-presets-bar">
-      <button type="button" class="sim-preset-btn" data-preset="conservative">🛡️ 保守 (7%)</button>
-      <button type="button" class="sim-preset-btn" data-preset="realistic">⚖️ 務實 (9%)</button>
-      <button type="button" class="sim-preset-btn" data-preset="optimistic">📈 偏樂觀 (12%)</button>
-      <button type="button" class="sim-preset-btn" data-preset="raw">🚀 照本季高息</button>
+      <button type="button" class="sim-preset-btn" data-preset="conservative">🛡️ 保守（近三月×70%）</button>
+      <button type="button" class="sim-preset-btn" data-preset="realistic">⚖️ 務實（近三月×85%）</button>
+      <button type="button" class="sim-preset-btn" data-preset="optimistic">📈 照近三月（×100%）</button>
       <div class="sim-extra-inline" style="gap: 6px;">
         <select id="sim-extra-mode" style="background: transparent; border: none; font-family: inherit; font-size: 12px; font-weight: 700; color: var(--text); cursor: pointer; outline: none;">
           <option value="pct">股息再投入</option>
@@ -4160,9 +4159,11 @@ function getSimDividend(etf) {
   const recs = (state.records || [])
     .filter(r => r.etf === etf && typeof r.divPerShare === 'number' && r.divPerShare > 0)
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  if (recs.length > 0) return recs[0].divPerShare;
+  const { yieldCap } = getSimConfig();
+  const factor = yieldCap === 7 ? 0.7 : (yieldCap === 9 ? 0.85 : 1);
+  if (recs.length > 0) return recs[0].divPerShare * factor;
   const p = state.pillars[etf];
-  return (p && p.dividend > 0) ? p.dividend : 0;
+  return (p && p.dividend > 0) ? p.dividend * factor : 0;
 }
 
 function stepSimulationMonth(shares, monthInYear) {
@@ -4444,7 +4445,7 @@ function updateSimulation() {
   ) / 12;
   const noteEl = document.getElementById('sim-assumptions-note');
   if (noteEl) {
-    const yieldDesc = '近三個月實際配息（每支最新一季）';
+    const yieldDesc = cfg.yieldCap === 7 ? '近三個月實際配息 ×70%（保守）' : (cfg.yieldCap === 9 ? '近三個月實際配息 ×85%（務實）' : '近三個月實際配息 ×100%（照近三月）');
     const extras = [];
     if (cfg.taxRate > 0) extras.push(`再投入扣稅費 ${cfg.taxRate}%`);
     if (monthlyInterest > 0) extras.push(`扣質押月息 $${fmt(monthlyInterest)}`);

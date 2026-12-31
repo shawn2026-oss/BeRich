@@ -3020,7 +3020,7 @@ details.collapsible summary {
             <div class="records-summary-value secondary" id="records-monthly-display">—</div>
           </div>
         </div>
-        <div id="records-year-tabs" class="records-year-tabs" style="display:none;"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div id="records-year-tabs" class="records-year-tabs" style="display:none;"></div><button class="btn-cta btn-cta-primary" id="add-record-top">＋ 新增一筆配息</button></div>
         <div class="records-scroll" style="border: 1px solid var(--border); border-radius: 10px;">
           <table class="records-table">
             <thead>
@@ -7261,12 +7261,17 @@ function init() {
   });
   
   // Records
-  document.getElementById('add-record').addEventListener('click', () => {
-    const today = new Date().toISOString().split('T')[0];
-    state.records.push({ date: today, etf: '00878', costPrice: 25, shares: 1000, divPerShare: 0.42 });
+  const addRecord = () => {
+    const now = new Date();
+    const y = _currentRecordYear || String(now.getFullYear());
+    const mm = String(now.getMonth()+1).padStart(2,'0'), dd = String(now.getDate()).padStart(2,'0');
+    state.records.push({ date: `${y}-${mm}-${dd}`, etf: '00878', costPrice: 25, shares: 1000, divPerShare: 0.42 });
     saveState();
     renderRecords();
-  });
+    document.getElementById('records-tbody')?.lastElementChild?.scrollIntoView({behavior:'smooth',block:'center'});
+  };
+  document.getElementById('add-record').addEventListener('click', addRecord);
+  document.getElementById('add-record-top')?.addEventListener('click', addRecord);
   document.getElementById('reset-records').addEventListener('click', () => {
     if (confirm('將配息紀錄重設為Excel預設值？')) {
       state.records = JSON.parse(JSON.stringify(DEFAULT_RECORDS));
